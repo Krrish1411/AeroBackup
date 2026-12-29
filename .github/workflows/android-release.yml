@@ -77,10 +77,25 @@ jobs:
           if [ "${{ inputs.build_jxl || 'true' }}" = "true" ]; then
             FEATURES="android-jni,jxl-vendored"
           fi
-          cargo ndk --platform 24 -t arm64-v8a -t armeabi-v7a -o ../../android/app/src/main/jniLibs build --release --features "$FEATURES"
-          SYSROOT="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib"
-          cp "$SYSROOT/aarch64-linux-android/libc++_shared.so" ../../android/app/src/main/jniLibs/arm64-v8a/
-          cp "$SYSROOT/arm-linux-androideabi/libc++_shared.so" ../../android/app/src/main/jniLibs/armeabi-v7a/
+          cargo ndk --platform 24 -t arm64-v8a -t armeabi-v7a --link-libcxx-shared -o ../../android/app/src/main/jniLibs build --release --features "$FEATURES"
+
+          # Verify ELF DT_NEEDED and C++ symbol resolution before wasting time on Gradle
+          LLVM_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for ABI in arm64-v8a armeabi-v7a; do
+            CORE_SO="../../android/app/src/main/jniLibs/$ABI/libaerobackup_core.so"
+            CXX_SO="../../android/app/src/main/jniLibs/$ABI/libc++_shared.so"
+            test -f "$CORE_SO"
+            test -f "$CXX_SO"
+            echo "=== $ABI DT_NEEDED ==="
+            "$LLVM_BIN/llvm-readelf" -d "$CORE_SO" | grep NEEDED
+            if echo "$FEATURES" | grep -q "jxl-vendored"; then
+              "$LLVM_BIN/llvm-readelf" -d "$CORE_SO" | grep -q "libc++_shared.so"
+            fi
+            if "$LLVM_BIN/llvm-nm" -D --undefined-only "$CORE_SO" | grep -q " _ZdlPvm"; then
+              echo "Checking _ZdlPvm export in $CXX_SO ..."
+              "$LLVM_BIN/llvm-nm" -D --defined-only "$CXX_SO" | grep -q " _ZdlPvm"
+            fi
+          done
           ls -lh ../../android/app/src/main/jniLibs/arm64-v8a/ ../../android/app/src/main/jniLibs/armeabi-v7a/
 
       - name: Install npm dependencies and run web gates
