@@ -1,0 +1,33 @@
+[package]
+name = "aerobackup-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Streaming lossless deduplicated archive engine for AeroBackup"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = []
+jxl-lossless = ["dep:jpegxl-rs"]
+jxl-vendored = ["jxl-lossless", "jpegxl-rs/vendored"]
+android-jni = ["dep:jni"]
+
+[dependencies]
+blake3 = "1.5"
+fastcdc = "3.1"
+zstd = "0.13"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+walkdir = "2.5"
+rayon = "1.10"
+jpegxl-rs = { version = "0.11", optional = true }
+jni = { version = "0.21", optional = true }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

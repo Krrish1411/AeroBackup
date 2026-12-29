@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 0 Complete (Phases 01–04) — Ready for Neon Reviewer Checkpoint #1
+- **Current Stage:** Wave 1 Started — Phase 05 Complete (Rust Crate + `AeroError`) — Ready for Phase 06
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -19,7 +19,7 @@
 - **[ ] NEON REVIEWER CHECKPOINT #1 (Score: --/100)**
 
 ### Wave 1: Rust Core Engine (`core/aerobackup-core`)
-- [ ] Phase 05: Rust Crate Scaffold (`rlib` + `cdylib`) & Typed `AeroError` (`commit: TBD`)
+- [x] Phase 05: Rust Crate Scaffold (`rlib` + `cdylib`) & Typed `AeroError` (`commit: feat(phase-05)`)
 - [ ] Phase 06: `.aerobackup` v1 Binary Format (`ABK1`/`1KBA`) & Zstd/Raw Codec Router (`commit: TBD`)
 - [ ] Phase 07: Lossless JPEG -> JPEG XL (`libjxl`) Module with Byte-Exact `BLAKE3` Guard (`commit: TBD`)
 - [ ] Phase 08: Streaming `FastCDC` + `BLAKE3` Deduplicating Archive Writer (`commit: TBD`)

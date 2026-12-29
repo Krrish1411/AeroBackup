@@ -1,0 +1,41 @@
+pub mod error;
+
+pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
+
+#[cfg(test)]
+mod tests {
+    use super::error::AeroError;
+    use super::ENGINE_VERSION;
+    use std::collections::HashSet;
+
+    #[test]
+    fn engine_version_is_non_empty() {
+        assert!(!ENGINE_VERSION.is_empty());
+    }
+
+    #[test]
+    fn error_codes_are_unique_negative_values() {
+        let samples = vec![
+            AeroError::Io(std::io::Error::other("io")),
+            AeroError::Json(serde_json::from_str::<serde_json::Value>("{").unwrap_err()),
+            AeroError::InvalidMagic,
+            AeroError::UnsupportedVersion { major: 9, minor: 0 },
+            AeroError::CorruptFooter,
+            AeroError::ChecksumMismatch {
+                context: "chunk".to_string(),
+            },
+            AeroError::CodecError("codec".to_string()),
+            AeroError::EntryNotFound("missing.txt".to_string()),
+            AeroError::Cancelled,
+            AeroError::InvalidArgument("bad".to_string()),
+        ];
+
+        let mut seen = HashSet::new();
+        for err in samples {
+            let code = err.code();
+            assert!(code < 0, "expected negative code, got {code}");
+            assert!(seen.insert(code), "duplicate error code {code}");
+        }
+        assert_eq!(seen.len(), 10);
+    }
+}
