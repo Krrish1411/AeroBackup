@@ -1,25 +1,30 @@
+import { ChevronRight } from 'lucide-react';
 import type { CategoryBreakdown } from '../../../bridge/types';
 import { formatBytes } from '../../../lib/formatBytes';
 import { useContainerWidth } from '../../../lib/useContainerWidth';
 
 const SEGMENT_COLORS = [
   'var(--accent)',
+  '#3B82F6',
   'var(--status-warn)',
   'var(--status-success)',
-  'var(--ink-secondary)',
+  '#8B5CF6',
   'var(--status-danger)',
+  'var(--ink-secondary)',
   'var(--ink-muted)',
 ];
 
 interface StorageDonutChartProps {
   usedBytes: number;
   capacityBytes: number;
+  freeBytes?: number;
   categories: CategoryBreakdown[];
 }
 
 export function StorageDonutChart({
   usedBytes,
   capacityBytes,
+  freeBytes,
   categories,
 }: StorageDonutChartProps) {
   const { ref, width } = useContainerWidth(220);
@@ -28,8 +33,10 @@ export function StorageDonutChart({
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const safeCap = Math.max(capacityBytes, usedBytes, 1);
+  const computedFree =
+    typeof freeBytes === 'number' ? Math.max(0, freeBytes) : Math.max(0, safeCap - usedBytes);
 
-  const slices = categories.slice(0, 5);
+  const slices = categories.slice(0, 8);
   let cumulative = 0;
 
   return (
@@ -73,7 +80,7 @@ export function StorageDonutChart({
         })}
         <text
           x={size / 2}
-          y={size / 2 - 4}
+          y={size / 2 - 12}
           textAnchor="middle"
           fill="var(--ink-primary)"
           className="font-mono-tech tabular-nums text-lg font-semibold"
@@ -82,12 +89,21 @@ export function StorageDonutChart({
         </text>
         <text
           x={size / 2}
-          y={size / 2 + 16}
+          y={size / 2 + 8}
           textAnchor="middle"
           fill="var(--ink-muted)"
           className="text-[11px]"
         >
           of {formatBytes(safeCap)}
+        </text>
+        <text
+          x={size / 2}
+          y={size / 2 + 26}
+          textAnchor="middle"
+          fill="var(--status-success)"
+          className="font-mono-tech tabular-nums text-[11px] font-medium"
+        >
+          {formatBytes(computedFree)} free
         </text>
       </svg>
     </div>
@@ -96,9 +112,13 @@ export function StorageDonutChart({
 
 interface CategoryBarChartProps {
   categories: CategoryBreakdown[];
+  onSelectCategory?: (category: string) => void;
 }
 
-export function CategoryBarChart({ categories }: CategoryBarChartProps) {
+export function CategoryBarChart({
+  categories,
+  onSelectCategory,
+}: CategoryBarChartProps) {
   const { ref, width } = useContainerWidth(260);
   const compact = width < 420;
   const maxBytes = Math.max(
@@ -111,8 +131,11 @@ export function CategoryBarChart({ categories }: CategoryBarChartProps) {
       {categories.map((cat, idx) => {
         const pct = cat.bytes > 0 ? Math.max(2, (cat.bytes / maxBytes) * 100) : 0;
         const color = SEGMENT_COLORS[idx % SEGMENT_COLORS.length];
-        return (
-          <div key={cat.category} className="space-y-1">
+        const clickable =
+          Boolean(onSelectCategory) &&
+          (cat.category === 'Installed Apps' || cat.category === 'System Apps');
+        const content = (
+          <>
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="flex items-center gap-2 font-medium text-[var(--ink-primary)]">
                 <span
@@ -120,14 +143,15 @@ export function CategoryBarChart({ categories }: CategoryBarChartProps) {
                   style={{ backgroundColor: color }}
                 />
                 <span>{cat.category}</span>
-                {!compact ? (
+                {!compact && cat.fileCount > 0 ? (
                   <span className="text-[11px] text-[var(--ink-muted)]">
                     ({cat.fileCount})
                   </span>
                 ) : null}
               </span>
-              <span className="font-mono-tech tabular-nums text-[var(--ink-secondary)]">
-                {formatBytes(cat.bytes)}
+              <span className="inline-flex items-center gap-1 font-mono-tech tabular-nums text-[var(--ink-secondary)]">
+                <span>{formatBytes(cat.bytes)}</span>
+                {clickable ? <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} /> : null}
               </span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
@@ -140,6 +164,20 @@ export function CategoryBarChart({ categories }: CategoryBarChartProps) {
                 }}
               />
             </div>
+          </>
+        );
+        return clickable ? (
+          <button
+            key={cat.category}
+            type="button"
+            onClick={() => onSelectCategory?.(cat.category)}
+            className="block w-full cursor-pointer space-y-1 rounded-lg p-1 text-left transition-colors hover-surface active:scale-[0.99]"
+          >
+            {content}
+          </button>
+        ) : (
+          <div key={cat.category} className="space-y-1 px-1">
+            {content}
           </div>
         );
       })}

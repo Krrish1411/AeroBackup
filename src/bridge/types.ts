@@ -11,6 +11,8 @@ export interface AccessTierStatus {
   androidSdk?: number;
   totalCapacityBytes?: number;
   usedBytes?: number;
+  freeBytes?: number;
+  usageStatsGranted?: boolean;
 }
 
 export type BackupCategoryId =
@@ -120,9 +122,43 @@ export interface DuplicateGroup {
   paths: string[];
 }
 
+export interface AppStorageItem {
+  packageName: string;
+  appName: string;
+  isSystem: boolean;
+  apkBytes: number;
+  dataBytes: number;
+  cacheBytes: number;
+  totalBytes: number;
+}
+
+export interface DeviceStorageBreakdown {
+  usableTotalBytes: number;
+  physicalTotalBytes: number;
+  systemPartitionBytes: number;
+  actualUsedBytes: number;
+  freeBytes: number;
+  usageStatsGranted: boolean;
+  userAppsTotalBytes: number;
+  userAppsApkBytes: number;
+  userAppsDataBytes: number;
+  userAppsCacheBytes: number;
+  userAppCount: number;
+  systemAppsTotalBytes: number;
+  systemAppsCacheBytes: number;
+  systemAppCount: number;
+  totalAppCacheBytes: number;
+  apps: AppStorageItem[];
+}
+
 export interface StorageScanResult {
   totalUsedBytes: number;
   totalCapacityBytes: number;
+  freeBytes: number;
+  physicalTotalBytes: number;
+  systemPartitionBytes: number;
+  sharedFilesBytes: number;
+  usageStatsGranted: boolean;
   reclaimableBytes: number;
   categories: CategoryBreakdown[];
   largestFiles: FileItem[];
@@ -133,6 +169,7 @@ export interface StorageScanResult {
   whatsappReceivedBytes: number;
   telegramBytes: number;
   scannedAtMs: number;
+  deviceBreakdown?: DeviceStorageBreakdown;
 }
 
 export interface VerifyPurgeResult {

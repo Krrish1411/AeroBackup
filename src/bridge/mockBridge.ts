@@ -284,4 +284,14 @@ export const mockBridge = {
     void extractedDir;
     return { restoredBuckets: 0 };
   },
+
+  async openUsageAccessSettings(): Promise<{ usageStatsGranted: boolean }> {
+    mockTier = { ...mockTier, usageStatsGranted: true };
+    return { usageStatsGranted: true };
+  },
+
+  async openAppInfoSettings(packageName: string): Promise<{ launched: boolean }> {
+    void packageName;
+    return { launched: true };
+  },
 };

@@ -46,6 +46,8 @@ export async function mergeTierStatus(
     androidSdk: tier.androidSdk,
     totalCapacityBytes: tier.totalCapacityBytes,
     usedBytes: tier.usedBytes,
+    freeBytes: tier.freeBytes,
+    usageStatsGranted: Boolean(tier.usageStatsGranted),
   };
 }
 

@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
+import { RefreshCw, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { aeroBridge } from '../../bridge/aeroBridge';
 import { KpiNumber } from '../../components/ui/KpiNumber';
 import { SlidingTabs } from '../../components/ui/SlidingTabs';
 import { formatBytes } from '../../lib/formatBytes';
 import { useCleanerStore } from '../../store/useCleanerStore';
+import { AppsStorageTab, type AppsFilterMode } from './components/AppsStorageTab';
 import { DuplicateHunterTab } from './components/DuplicateHunterTab';
 import { SmartJunkTab } from './components/SmartJunkTab';
 import { CategoryBarChart, StorageDonutChart } from './components/StorageCharts';
@@ -11,6 +13,7 @@ import { VerifyPurgeSheet } from './components/VerifyPurgeSheet';
 
 const CLEANER_TABS = [
   { id: 'overview', label: 'Overview' },
+  { id: 'apps', label: 'Apps' },
   { id: 'duplicates', label: 'Exact Duplicates' },
   { id: 'junk', label: 'Smart Junk' },
 ] as const;
@@ -19,6 +22,7 @@ type CleanerTabId = (typeof CLEANER_TABS)[number]['id'];
 
 export default function CleanerHubView() {
   const [tab, setTab] = useState<CleanerTabId>('overview');
+  const [appsFilter, setAppsFilter] = useState<AppsFilterMode>('all');
 
   const scanResult = useCleanerStore((s) => s.scanResult);
   const selectedPaths = useCleanerStore((s) => s.selectedPathsForPurge);
@@ -90,30 +94,88 @@ export default function CleanerHubView() {
           </button>
         </section>
       ) : tab === 'overview' ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-[var(--ink-secondary)]">
-                Capacity Breakdown
+        <div className="space-y-4">
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+              <p className="text-[11px] font-medium text-[var(--ink-muted)]">Used Storage</p>
+              <p className="font-mono-tech tabular-nums mt-0.5 text-sm font-semibold">
+                {formatBytes(scanResult.totalUsedBytes)}
               </p>
-              <span className="text-xs font-medium text-[var(--status-success)]">
-                Reclaimable: <KpiNumber value={reclaimableGb} suffix="GB" className="!text-sm" />
-              </span>
             </div>
-            <StorageDonutChart
-              usedBytes={scanResult.totalUsedBytes}
-              capacityBytes={scanResult.totalCapacityBytes}
-              categories={scanResult.categories}
-            />
-          </section>
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+              <p className="text-[11px] font-medium text-[var(--ink-muted)]">Free Space</p>
+              <p className="font-mono-tech tabular-nums mt-0.5 text-sm font-semibold text-[var(--status-success)]">
+                {formatBytes(scanResult.freeBytes)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+              <p className="text-[11px] font-medium text-[var(--ink-muted)]">OS / Total Tier</p>
+              <p className="font-mono-tech tabular-nums mt-0.5 text-sm font-semibold">
+                {formatBytes(scanResult.physicalTotalBytes)}
+              </p>
+              <p className="font-mono-tech tabular-nums text-[10px] text-[var(--ink-muted)]">
+                {formatBytes(scanResult.systemPartitionBytes)} OS partition
+              </p>
+            </div>
+          </div>
 
-          <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs font-semibold text-[var(--ink-secondary)]">
-              Category Breakdown
-            </p>
-            <CategoryBarChart categories={scanResult.categories} />
-          </section>
+          {!scanResult.usageStatsGranted ? (
+            <button
+              type="button"
+              onClick={() => void aeroBridge.openUsageAccessSettings()}
+              className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[var(--status-warn)] bg-[var(--bg-surface)] px-3.5 py-2 text-left text-xs active:scale-[0.99]"
+            >
+              <span className="inline-flex items-center gap-2 text-[var(--ink-primary)]">
+                <ShieldAlert className="h-4 w-4 shrink-0 text-[var(--status-warn)]" strokeWidth={2} />
+                <span>Grant Usage Access to unlock exact per-app Data &amp; Cache sizes.</span>
+              </span>
+              <span className="shrink-0 font-semibold text-[var(--accent)]">Grant</span>
+            </button>
+          ) : null}
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[var(--ink-secondary)]">
+                  Capacity Breakdown
+                </p>
+                <span className="text-xs font-medium text-[var(--status-success)]">
+                  Reclaimable: <KpiNumber value={reclaimableGb} suffix="GB" className="!text-sm" />
+                </span>
+              </div>
+              <StorageDonutChart
+                usedBytes={scanResult.totalUsedBytes}
+                capacityBytes={scanResult.totalCapacityBytes}
+                freeBytes={scanResult.freeBytes}
+                categories={scanResult.categories}
+              />
+            </section>
+
+            <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+              <p className="text-xs font-semibold text-[var(--ink-secondary)]">
+                Category Breakdown
+              </p>
+              <CategoryBarChart
+                categories={scanResult.categories}
+                onSelectCategory={(cat) => {
+                  if (cat === 'Installed Apps') {
+                    setAppsFilter('user');
+                    setTab('apps');
+                  } else if (cat === 'System Apps') {
+                    setAppsFilter('system');
+                    setTab('apps');
+                  }
+                }}
+              />
+            </section>
+          </div>
         </div>
+      ) : tab === 'apps' ? (
+        <AppsStorageTab
+          breakdown={scanResult.deviceBreakdown}
+          filter={appsFilter}
+          onFilterChange={setAppsFilter}
+        />
       ) : tab === 'duplicates' ? (
         <DuplicateHunterTab />
       ) : (

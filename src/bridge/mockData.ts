@@ -93,19 +93,111 @@ export const SAMPLE_MANIFEST: ArchiveManifest = {
 };
 
 export function createSampleScanResult(): StorageScanResult {
+  const sampleApps = [
+    {
+      packageName: 'com.whatsapp',
+      appName: 'WhatsApp',
+      isSystem: false,
+      apkBytes: Math.round(145 * MB),
+      dataBytes: Math.round(4.1 * GB),
+      cacheBytes: Math.round(420 * MB),
+      totalBytes: Math.round(145 * MB + 4.1 * GB + 420 * MB),
+    },
+    {
+      packageName: 'com.android.chrome',
+      appName: 'Chrome',
+      isSystem: false,
+      apkBytes: Math.round(210 * MB),
+      dataBytes: Math.round(880 * MB),
+      cacheBytes: Math.round(1.2 * GB),
+      totalBytes: Math.round(210 * MB + 880 * MB + 1.2 * GB),
+    },
+    {
+      packageName: 'org.telegram.messenger',
+      appName: 'Telegram',
+      isSystem: false,
+      apkBytes: Math.round(115 * MB),
+      dataBytes: Math.round(2.4 * GB),
+      cacheBytes: Math.round(640 * MB),
+      totalBytes: Math.round(115 * MB + 2.4 * GB + 640 * MB),
+    },
+    {
+      packageName: 'com.google.android.youtube',
+      appName: 'YouTube',
+      isSystem: false,
+      apkBytes: Math.round(180 * MB),
+      dataBytes: Math.round(520 * MB),
+      cacheBytes: Math.round(790 * MB),
+      totalBytes: Math.round(180 * MB + 520 * MB + 790 * MB),
+    },
+    {
+      packageName: 'com.google.android.gms',
+      appName: 'Google Play Services',
+      isSystem: true,
+      apkBytes: Math.round(310 * MB),
+      dataBytes: Math.round(620 * MB),
+      cacheBytes: Math.round(180 * MB),
+      totalBytes: Math.round(310 * MB + 620 * MB + 180 * MB),
+    },
+    {
+      packageName: 'com.android.systemui',
+      appName: 'System UI',
+      isSystem: true,
+      apkBytes: Math.round(95 * MB),
+      dataBytes: Math.round(140 * MB),
+      cacheBytes: Math.round(45 * MB),
+      totalBytes: Math.round(95 * MB + 140 * MB + 45 * MB),
+    },
+  ];
+  const userApps = sampleApps.filter((a) => !a.isSystem);
+  const sysApps = sampleApps.filter((a) => a.isSystem);
+  const userAppsTotalBytes = userApps.reduce((s, a) => s + a.totalBytes, 0);
+  const systemAppsTotalBytes = sysApps.reduce((s, a) => s + a.totalBytes, 0);
+  const userAppsCacheBytes = userApps.reduce((s, a) => s + a.cacheBytes, 0);
+  const systemAppsCacheBytes = sysApps.reduce((s, a) => s + a.cacheBytes, 0);
+  const actualUsedBytes = Math.round(74.2 * GB);
+  const usableTotalBytes = Math.round(109.4 * GB);
+  const physicalTotalBytes = Math.round(128 * GB);
+  const systemPartitionBytes = physicalTotalBytes - usableTotalBytes;
+  const freeBytes = usableTotalBytes - actualUsedBytes;
+
   return {
-    totalUsedBytes: Math.round(68.4 * GB),
-    totalCapacityBytes: Math.round(128 * GB),
+    totalUsedBytes: actualUsedBytes,
+    totalCapacityBytes: usableTotalBytes,
+    freeBytes,
+    physicalTotalBytes,
+    systemPartitionBytes,
+    sharedFilesBytes: Math.round(52.4 * GB),
+    usageStatsGranted: true,
     reclaimableBytes: Math.round(11.2 * GB),
     categories: [
       { category: 'Videos', bytes: Math.round(24.1 * GB), fileCount: 312 },
       { category: 'Photos', bytes: Math.round(18.6 * GB), fileCount: 5412 },
-      { category: 'WhatsApp', bytes: Math.round(9.8 * GB), fileCount: 3104 },
+      { category: 'Installed Apps', bytes: userAppsTotalBytes, fileCount: userApps.length },
+      { category: 'WhatsApp/Telegram', bytes: Math.round(9.8 * GB), fileCount: 3104 },
       { category: 'Documents', bytes: Math.round(6.2 * GB), fileCount: 842 },
+      { category: 'System & Protected Data', bytes: Math.round(4.6 * GB), fileCount: 0 },
       { category: 'APKs', bytes: Math.round(4.1 * GB), fileCount: 39 },
-      { category: 'Audio', bytes: Math.round(3.4 * GB), fileCount: 215 },
-      { category: 'Other', bytes: Math.round(2.2 * GB), fileCount: 194 },
+      { category: 'System Apps', bytes: systemAppsTotalBytes, fileCount: sysApps.length },
     ],
+    deviceBreakdown: {
+      usableTotalBytes,
+      physicalTotalBytes,
+      systemPartitionBytes,
+      actualUsedBytes,
+      freeBytes,
+      usageStatsGranted: true,
+      userAppsTotalBytes,
+      userAppsApkBytes: userApps.reduce((s, a) => s + a.apkBytes, 0),
+      userAppsDataBytes: userApps.reduce((s, a) => s + a.dataBytes, 0),
+      userAppsCacheBytes,
+      userAppCount: userApps.length,
+      systemAppsTotalBytes,
+      systemAppsCacheBytes,
+      systemAppCount: sysApps.length,
+      totalAppCacheBytes: userAppsCacheBytes + systemAppsCacheBytes,
+      apps: sampleApps,
+    },
     largestFiles: [
       {
         path: '/storage/emulated/0/DCIM/Camera/VID_20261215_4K.mp4',

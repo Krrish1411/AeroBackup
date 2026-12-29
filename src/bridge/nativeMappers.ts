@@ -1,8 +1,10 @@
 import { APP_VERSION } from '../lib/version';
 import type {
+  AppStorageItem,
   ArchiveManifest,
   ArchiveSummary,
   CategoryBreakdown,
+  DeviceStorageBreakdown,
   DuplicateGroup,
   FileItem,
   ManifestCategoryId,
@@ -80,9 +82,47 @@ function mapCategory(raw: unknown): CategoryBreakdown {
   };
 }
 
+function mapAppStorageItem(raw: unknown): AppStorageItem {
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as RawObj;
+  return {
+    packageName: str(obj, 'packageName', 'packageName'),
+    appName: str(obj, 'appName', 'appName'),
+    isSystem: Boolean(obj.isSystem),
+    apkBytes: num(obj, 'apkBytes', 'apkBytes'),
+    dataBytes: num(obj, 'dataBytes', 'dataBytes'),
+    cacheBytes: num(obj, 'cacheBytes', 'cacheBytes'),
+    totalBytes: num(obj, 'totalBytes', 'totalBytes'),
+  };
+}
+
+export function mapDeviceStorageBreakdown(
+  raw: RawObj | null | undefined
+): DeviceStorageBreakdown | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  return {
+    usableTotalBytes: num(raw, 'usableTotalBytes', 'usableTotalBytes'),
+    physicalTotalBytes: num(raw, 'physicalTotalBytes', 'physicalTotalBytes'),
+    systemPartitionBytes: num(raw, 'systemPartitionBytes', 'systemPartitionBytes'),
+    actualUsedBytes: num(raw, 'actualUsedBytes', 'actualUsedBytes'),
+    freeBytes: num(raw, 'freeBytes', 'freeBytes'),
+    usageStatsGranted: Boolean(raw.usageStatsGranted),
+    userAppsTotalBytes: num(raw, 'userAppsTotalBytes', 'userAppsTotalBytes'),
+    userAppsApkBytes: num(raw, 'userAppsApkBytes', 'userAppsApkBytes'),
+    userAppsDataBytes: num(raw, 'userAppsDataBytes', 'userAppsDataBytes'),
+    userAppsCacheBytes: num(raw, 'userAppsCacheBytes', 'userAppsCacheBytes'),
+    userAppCount: num(raw, 'userAppCount', 'userAppCount'),
+    systemAppsTotalBytes: num(raw, 'systemAppsTotalBytes', 'systemAppsTotalBytes'),
+    systemAppsCacheBytes: num(raw, 'systemAppsCacheBytes', 'systemAppsCacheBytes'),
+    systemAppCount: num(raw, 'systemAppCount', 'systemAppCount'),
+    totalAppCacheBytes: num(raw, 'totalAppCacheBytes', 'totalAppCacheBytes'),
+    apps: arr(raw, 'apps').map(mapAppStorageItem),
+  };
+}
+
 export function mapNativeScanResult(
   raw: RawObj,
-  totalCapacityBytes: number
+  fallbackCapacityBytes: number,
+  breakdown?: DeviceStorageBreakdown
 ): StorageScanResult {
   const oldApks = arr(raw, 'old_apks', 'oldApks').map(mapFileItem);
   const largestFiles = arr(raw, 'largest_files', 'largestFiles').map(mapFileItem);
@@ -99,17 +139,63 @@ export function mapNativeScanResult(
     'cacheStatusesBytes'
   );
   const apkBytes = oldApks.reduce((sum, item) => sum + item.sizeBytes, 0);
+  const rawSharedBytes = num(raw, 'total_used_bytes', 'totalUsedBytes');
+
+  const totalCapacityBytes = Math.max(
+    0,
+    breakdown?.usableTotalBytes || fallbackCapacityBytes
+  );
+  const totalUsedBytes =
+    breakdown && breakdown.actualUsedBytes > 0
+      ? breakdown.actualUsedBytes
+      : rawSharedBytes;
+  const freeBytes =
+    breakdown && breakdown.freeBytes > 0
+      ? breakdown.freeBytes
+      : Math.max(0, totalCapacityBytes - totalUsedBytes);
+
+  const categories = arr(raw, 'categories').map(mapCategory);
+  if (breakdown) {
+    if (breakdown.userAppsTotalBytes > 0) {
+      categories.push({
+        category: 'Installed Apps',
+        bytes: breakdown.userAppsTotalBytes,
+        fileCount: breakdown.userAppCount,
+      });
+    }
+    if (breakdown.systemAppsTotalBytes > 0) {
+      categories.push({
+        category: 'System Apps',
+        bytes: breakdown.systemAppsTotalBytes,
+        fileCount: breakdown.systemAppCount,
+      });
+    }
+    const accountedBytes = categories.reduce((sum, c) => sum + c.bytes, 0);
+    if (totalUsedBytes > accountedBytes) {
+      categories.push({
+        category: 'System & Protected Data',
+        bytes: totalUsedBytes - accountedBytes,
+        fileCount: 0,
+      });
+    }
+  }
+  categories.sort((a, b) => b.bytes - a.bytes);
 
   return {
-    totalUsedBytes: num(raw, 'total_used_bytes', 'totalUsedBytes'),
-    totalCapacityBytes: Math.max(0, totalCapacityBytes),
+    totalUsedBytes,
+    totalCapacityBytes,
+    freeBytes,
+    physicalTotalBytes: breakdown?.physicalTotalBytes || totalCapacityBytes,
+    systemPartitionBytes: breakdown?.systemPartitionBytes || 0,
+    sharedFilesBytes: rawSharedBytes,
+    usageStatsGranted: Boolean(breakdown?.usageStatsGranted),
     reclaimableBytes: num(
       raw,
       'reclaimable_bytes',
       'reclaimableBytes',
-      apkBytes + cacheStatusesBytes
+      apkBytes + sentBytes + cacheStatusesBytes
     ),
-    categories: arr(raw, 'categories').map(mapCategory),
+    categories,
     largestFiles,
     oldApks,
     emptyFolders: arr(raw, 'empty_folders', 'emptyFolders').filter(
@@ -132,6 +218,7 @@ export function mapNativeScanResult(
       voiceDocsBytes + cacheStatusesBytes
     ),
     scannedAtMs: num(raw, 'scanned_at_ms', 'scannedAtMs', Date.now()),
+    deviceBreakdown: breakdown,
   };
 }
 

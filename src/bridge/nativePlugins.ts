@@ -56,6 +56,9 @@ export interface AndroidDataNativePlugin {
     filePath?: string;
   }>;
   promptInstallApk: (o: { apkPath: string }) => Promise<{ launched: boolean }>;
+  getDeviceStorageBreakdown: () => Promise<Record<string, unknown>>;
+  openUsageAccessSettings: () => Promise<{ usageStatsGranted: boolean }>;
+  openAppInfoSettings: (o: { packageName: string }) => Promise<{ launched: boolean }>;
 }
 
 export interface ShizukuBridgeNativePlugin {

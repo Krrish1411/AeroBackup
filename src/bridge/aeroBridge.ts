@@ -8,6 +8,7 @@ import {
   withProgressListener,
 } from './nativeHelpers';
 import {
+  mapDeviceStorageBreakdown,
   mapLocalArchiveSummary,
   mapNativeDuplicateGroups,
   mapNativeManifest,
@@ -164,18 +165,33 @@ export const aeroBridge = {
 
   async scanStorage(): Promise<StorageScanResult> {
     if (!isNativeAndroid()) return mockBridge.scanStorage();
-    const tier = await AndroidData.getTierStatus().catch(() => ({}));
-    const res = await AeroCore.scanStorage({
-      jobId: `scan-${Date.now()}`,
-      rootsJson: JSON.stringify(['/storage/emulated/0']),
-    });
+    const [tier, rawBreakdown, res] = await Promise.all([
+      AndroidData.getTierStatus().catch(() => ({})),
+      AndroidData.getDeviceStorageBreakdown().catch(() => null),
+      AeroCore.scanStorage({
+        jobId: `scan-${Date.now()}`,
+        rootsJson: JSON.stringify(['/storage/emulated/0']),
+      }),
+    ]);
     if (!res.data || typeof res.data !== 'object') {
       throw new Error('Empty scan response');
     }
+    const breakdown = mapDeviceStorageBreakdown(rawBreakdown);
     return mapNativeScanResult(
       res.data as Record<string, unknown>,
-      Number((tier as Partial<AccessTierStatus>).totalCapacityBytes ?? 0)
+      Number((tier as Partial<AccessTierStatus>).totalCapacityBytes ?? 0),
+      breakdown
     );
+  },
+
+  async openUsageAccessSettings(): Promise<{ usageStatsGranted: boolean }> {
+    if (!isNativeAndroid()) return mockBridge.openUsageAccessSettings();
+    return AndroidData.openUsageAccessSettings();
+  },
+
+  async openAppInfoSettings(packageName: string): Promise<{ launched: boolean }> {
+    if (!isNativeAndroid()) return mockBridge.openAppInfoSettings(packageName);
+    return AndroidData.openAppInfoSettings({ packageName });
   },
 
   async findDuplicates(): Promise<DuplicateGroup[]> {
