@@ -21,7 +21,7 @@ pub fn is_valid_jpeg_frame(bytes: &[u8]) -> bool {
 #[cfg(feature = "jxl-lossless")]
 pub fn encode_jpeg_lossless(jpeg_bytes: &[u8]) -> AeroResult<Option<Vec<u8>>> {
     use crate::error::AeroError;
-    use jpegxl_rs::encode::{EncoderFrame, EncoderSpeed};
+    use jpegxl_rs::encode::EncoderSpeed;
     use jpegxl_rs::encoder_builder;
 
     if !is_valid_jpeg_frame(jpeg_bytes) {
@@ -36,8 +36,7 @@ pub fn encode_jpeg_lossless(jpeg_bytes: &[u8]) -> AeroResult<Option<Vec<u8>>> {
         .build()
         .map_err(|e| AeroError::CodecError(format!("jxl encoder init failed: {e}")))?;
 
-    let frame = EncoderFrame::new(jpeg_bytes);
-    let encoded = match encoder.encode_jpeg_frame(&frame) {
+    let encoded = match encoder.encode_jpeg(jpeg_bytes) {
         Ok(res) => res.data,
         Err(_) => return Ok(None),
     };
@@ -62,15 +61,23 @@ pub fn encode_jpeg_lossless(jpeg_bytes: &[u8]) -> AeroResult<Option<Vec<u8>>> {
 #[cfg(feature = "jxl-lossless")]
 pub fn decode_jxl_to_jpeg(jxl_bytes: &[u8]) -> AeroResult<Vec<u8>> {
     use crate::error::AeroError;
+    use jpegxl_rs::decode::Data;
     use jpegxl_rs::decoder_builder;
 
     let decoder = decoder_builder()
         .build()
         .map_err(|e| AeroError::CodecError(format!("jxl decoder init failed: {e}")))?;
 
-    decoder
-        .decode_to_jpeg(jxl_bytes)
-        .map_err(|e| AeroError::CodecError(format!("jxl decode to jpeg failed: {e}")))
+    let (_meta, data) = decoder
+        .reconstruct(jxl_bytes)
+        .map_err(|e| AeroError::CodecError(format!("jxl reconstruct failed: {e}")))?;
+
+    match data {
+        Data::Jpeg(jpeg) => Ok(jpeg),
+        _ => Err(AeroError::CodecError(
+            "jxl stream did not contain reconstructible JPEG data".to_string(),
+        )),
+    }
 }
 
 #[cfg(not(feature = "jxl-lossless"))]

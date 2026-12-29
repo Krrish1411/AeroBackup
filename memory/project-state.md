@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 1 Complete (Phases 05–10 Rust Core Engine) — Ready for Neon Reviewer Checkpoint #2 before Wave 2
+- **Current Stage:** Wave 1 Hardened (Checkpoint #2 Fixes Complete) — Ready for Neon Checkpoint #2 Re-Audit
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -16,7 +16,7 @@
 - [x] Phase 02: Latin-Only Fonts & Semantic Design Tokens (Light/Dark + 5 WCAG-AA Accents) (`89.79 kB` total `.woff2`, `commit: 5ed921c`)
 - [x] Phase 03: Theme/Accent Store & Typed Native Bridge + Dev Mock (`commit: b218352`)
 - [x] Phase 04: Approved UI Primitive Wrappers, Preview Shell & Base CI (`commit: a453afc`)
-- **[ ] NEON REVIEWER CHECKPOINT #1 (Score: --/100)**
+- **[x] NEON REVIEWER CHECKPOINT #1 (Score: 98/100 — GO)**
 
 ### Wave 1: Rust Core Engine (`core/aerobackup-core`)
 - [x] Phase 05: Rust Crate Scaffold (`rlib` + `cdylib`) & Typed `AeroError` (`commit: 676ea3c`)
@@ -24,7 +24,7 @@
 - [x] Phase 07: Lossless JPEG -> JPEG XL (`libjxl`) Module with Byte-Exact `BLAKE3` Guard (`commit: 4cd0871`)
 - [x] Phase 08: Streaming `FastCDC` + `BLAKE3` Deduplicating Archive Writer (`commit: 8915db4`)
 - [x] Phase 09: Instant Footer-Seek Archive Inspector, Verifier & Single-File Extractor (`commit: 8d2f41a`)
-- [x] Phase 10: Parallel Rust Storage Scanner, 3-Stage Duplicate Finder, JNI Bridge, Tests & Rust CI (`commit: feat(phase-10)`)
+- [x] Phase 10: Parallel Rust Storage Scanner, 3-Stage Duplicate Finder, JNI Bridge, Tests & Rust CI (`commit: e372f0c`, hardened in `fix(wave-1)`)
 - **[ ] NEON REVIEWER CHECKPOINT #2 (Score: --/100)**
 
 ### Wave 2: Android Capacitor 8, Kotlin Plugins, Shizuku & Release CI

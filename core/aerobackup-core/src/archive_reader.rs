@@ -16,6 +16,9 @@ use crate::format::{
 };
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(120);
+const MAX_META_BLOCK_BYTES: usize = 16 * 1024 * 1024; // 16 MB cap for index/manifest
+const MAX_CHUNK_BYTES: usize = 12 * 1024 * 1024; // 12 MB cap per chunk frame
+const MAX_DICT_BYTES: usize = 1024 * 1024; // 1 MB cap for Zstd dictionary
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VerifyReport {
@@ -32,11 +35,23 @@ struct OpenedArchive {
     dict: Option<Vec<u8>>,
 }
 
-fn read_compressed_block(file: &mut File, offset: u64) -> AeroResult<(Vec<u8>, Vec<u8>)> {
+fn read_compressed_block(
+    file: &mut File,
+    offset: u64,
+    file_len: u64,
+) -> AeroResult<(Vec<u8>, Vec<u8>)> {
+    if offset.checked_add(4).is_none_or(|end| end > file_len) {
+        return Err(AeroError::CorruptFooter);
+    }
     file.seek(SeekFrom::Start(offset))?;
     let mut len_buf = [0u8; 4];
     file.read_exact(&mut len_buf)?;
     let stored_len = u32::from_le_bytes(len_buf) as usize;
+    if stored_len > MAX_META_BLOCK_BYTES
+        || offset.saturating_add(4).saturating_add(stored_len as u64) > file_len
+    {
+        return Err(AeroError::CorruptFooter);
+    }
     let mut compressed = vec![0u8; stored_len];
     file.read_exact(&mut compressed)?;
     let decompressed = zstd::stream::decode_all(compressed.as_slice())
@@ -67,9 +82,9 @@ fn open_and_validate(path: &str) -> AeroResult<OpenedArchive> {
     }
 
     let (index_compressed, index_raw) =
-        read_compressed_block(&mut file, header.chunk_index_offset)?;
+        read_compressed_block(&mut file, header.chunk_index_offset, file_len)?;
     let (manifest_compressed, manifest_raw) =
-        read_compressed_block(&mut file, header.manifest_offset)?;
+        read_compressed_block(&mut file, header.manifest_offset, file_len)?;
 
     let mut footer_hasher = Hasher::new();
     footer_hasher.update(&header_bytes);
@@ -91,6 +106,11 @@ fn open_and_validate(path: &str) -> AeroResult<OpenedArchive> {
     let manifest: ArchiveManifest = serde_json::from_slice(&manifest_raw)?;
 
     let dict = if header.dict_len > 0 {
+        if header.dict_len as usize > MAX_DICT_BYTES
+            || header.dict_offset.saturating_add(header.dict_len as u64) > file_len
+        {
+            return Err(AeroError::CorruptFooter);
+        }
         file.seek(SeekFrom::Start(header.dict_offset))?;
         let mut dict_buf = vec![0u8; header.dict_len as usize];
         file.read_exact(&mut dict_buf)?;
@@ -112,6 +132,12 @@ fn read_and_decode_chunk(
     loc: &ChunkLocation,
     dict: Option<&[u8]>,
 ) -> AeroResult<Vec<u8>> {
+    if loc.stored_len as usize > MAX_CHUNK_BYTES || loc.raw_len as usize > MAX_CHUNK_BYTES {
+        return Err(AeroError::CodecError(format!(
+            "chunk exceeds safety limit at offset {}",
+            loc.offset
+        )));
+    }
     // Chunk frame layout: codec (1B) + raw_len (4B) + stored_len (4B) + payload
     file.seek(SeekFrom::Start(loc.offset.saturating_add(9)))?;
     let mut stored = vec![0u8; loc.stored_len as usize];

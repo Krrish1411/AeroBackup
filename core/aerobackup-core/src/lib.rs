@@ -7,6 +7,7 @@ pub mod format;
 pub mod jni_bridge;
 pub mod jxl_codec;
 pub mod scanner;
+mod scanner_dups;
 mod writer_chunks;
 
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");

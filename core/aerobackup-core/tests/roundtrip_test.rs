@@ -211,3 +211,74 @@ fn scanner_and_three_stage_duplicates_zero_false_positives() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn zero_byte_file_roundtrip() {
+    let dir = temp_dir("zero_byte");
+    let empty = dir.join("empty.txt");
+    fs::write(&empty, b"").expect("write empty");
+
+    let archive = dir.join("empty.aerobackup");
+    let archive_str = archive.to_string_lossy().to_string();
+    let cancel = AtomicBool::new(false);
+    let manifest = create_archive(
+        &[InputEntry {
+            source_path: empty.to_string_lossy().to_string(),
+            archive_path: "empty.txt".to_string(),
+            category: "docs".to_string(),
+        }],
+        &archive_str,
+        &default_opts(),
+        &cancel,
+        |_| {},
+    )
+    .expect("create empty archive");
+    assert_eq!(manifest.entry_count, 1);
+
+    let report = verify_archive(&archive_str, &cancel, |_| {}).expect("verify empty archive");
+    assert!(report.ok);
+
+    let restore_dir = dir.join("restore");
+    let count = extract_entries(
+        &archive_str,
+        &[],
+        &restore_dir.to_string_lossy(),
+        &cancel,
+        |_| {},
+    )
+    .expect("extract empty");
+    assert_eq!(count, 1);
+    let restored_path = restore_dir.join("empty.txt");
+    assert!(restored_path.exists());
+    assert_eq!(fs::metadata(&restored_path).expect("meta").len(), 0);
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn cancel_cleans_up_tmp_file() {
+    let dir = temp_dir("cancel_tmp");
+    let src = dir.join("sample.bin");
+    fs::write(&src, b"cancel-me").expect("write src");
+
+    let archive = dir.join("cancelled.aerobackup");
+    let tmp = PathBuf::from(format!("{}.tmp", archive.to_string_lossy()));
+    let cancel = AtomicBool::new(true);
+
+    let err = create_archive(
+        &[InputEntry {
+            source_path: src.to_string_lossy().to_string(),
+            archive_path: "sample.bin".to_string(),
+            category: "other".to_string(),
+        }],
+        &archive.to_string_lossy(),
+        &default_opts(),
+        &cancel,
+        |_| {},
+    );
+    assert!(matches!(err, Err(AeroError::Cancelled)));
+    assert!(!archive.exists());
+    assert!(!tmp.exists());
+
+    let _ = fs::remove_dir_all(&dir);
+}

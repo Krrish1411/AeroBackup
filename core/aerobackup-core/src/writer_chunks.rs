@@ -16,7 +16,7 @@ use crate::format::{ChunkLocation, CodecId};
 const CDC_MIN: u32 = 64 * 1024;
 const CDC_AVG: u32 = 256 * 1024;
 const CDC_MAX: u32 = 1024 * 1024;
-const MAX_JXL_SINGLE_FILE: u64 = 32 * 1024 * 1024;
+const MAX_JXL_SINGLE_FILE: u64 = 10 * 1024 * 1024; // 10 MB keeps peak RAM <= 35 MB
 
 pub(crate) struct WriterState {
     pub cursor_offset: u64,
