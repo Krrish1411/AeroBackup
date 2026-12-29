@@ -23,54 +23,118 @@ import java.io.OutputStreamWriter
  */
 object ContactsApkCollector {
 
+    private data class RichContact(
+        val id: Long,
+        var name: String = "",
+        val phones: MutableList<Pair<String, Int>> = ArrayList(),
+        val emails: MutableList<String> = ArrayList(),
+        var org: String = "",
+        var note: String = ""
+    )
+
     fun exportContacts(context: Context, outJsonFile: File, outVcfFile: File): Int {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
             != PackageManager.PERMISSION_GRANTED
         ) {
             return 0
         }
-        val projection = arrayOf(
-            ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
-            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-            ContactsContract.CommonDataKinds.Phone.NUMBER
-        )
-        var count = 0
+        val contactsMap = LinkedHashMap<Long, RichContact>()
+        context.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER,
+                ContactsContract.CommonDataKinds.Phone.TYPE
+            ),
+            null,
+            null,
+            "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC"
+        )?.use { cursor ->
+            val idIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
+            val nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val numIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+            val typeIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.TYPE)
+            while (cursor.moveToNext()) {
+                val id = if (idIdx >= 0) cursor.getLong(idIdx) else continue
+                val name = if (nameIdx >= 0) cursor.getString(nameIdx) ?: "" else ""
+                val number = if (numIdx >= 0) cursor.getString(numIdx) ?: "" else ""
+                val type = if (typeIdx >= 0) cursor.getInt(typeIdx) else ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE
+                val entry = contactsMap.getOrPut(id) { RichContact(id = id, name = name) }
+                if (entry.name.isBlank() && name.isNotBlank()) entry.name = name
+                if (number.isNotBlank() && entry.phones.none { it.first == number }) {
+                    entry.phones.add(number to type)
+                }
+            }
+        }
+
+        context.contentResolver.query(
+            ContactsContract.Data.CONTENT_URI,
+            arrayOf(
+                ContactsContract.Data.CONTACT_ID,
+                ContactsContract.Data.MIMETYPE,
+                ContactsContract.Data.DATA1
+            ),
+            "${ContactsContract.Data.MIMETYPE} IN (?, ?, ?)",
+            arrayOf(
+                ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE,
+                ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE,
+                ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE
+            ),
+            null
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                val entry = contactsMap[id] ?: continue
+                val mime = cursor.getString(1) ?: continue
+                val val1 = cursor.getString(2) ?: ""
+                if (val1.isBlank()) continue
+                when (mime) {
+                    ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE ->
+                        if (!entry.emails.contains(val1)) entry.emails.add(val1)
+                    ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE ->
+                        if (entry.org.isBlank()) entry.org = val1
+                    ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE ->
+                        if (entry.note.isBlank()) entry.note = val1
+                }
+            }
+        }
+
         JsonWriter(OutputStreamWriter(FileOutputStream(outJsonFile), Charsets.UTF_8)).use { json ->
             BufferedWriter(OutputStreamWriter(FileOutputStream(outVcfFile), Charsets.UTF_8)).use { vcf ->
                 json.beginArray()
-                context.contentResolver.query(
-                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                    projection,
-                    null,
-                    null,
-                    "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC"
-                )?.use { cursor ->
-                    val idIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID)
-                    val nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
-                    val numIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
-                    while (cursor.moveToNext()) {
-                        val id = if (idIdx >= 0) cursor.getLong(idIdx) else 0L
-                        val name = if (nameIdx >= 0) cursor.getString(nameIdx) ?: "" else ""
-                        val number = if (numIdx >= 0) cursor.getString(numIdx) ?: "" else ""
-
+                for (c in contactsMap.values) {
+                    val primaryPhone = c.phones.firstOrNull()?.first ?: ""
+                    json.beginObject()
+                    json.name("id").value(c.id)
+                    json.name("name").value(c.name)
+                    json.name("phone").value(primaryPhone)
+                    json.name("phones").beginArray()
+                    for ((num, type) in c.phones) {
                         json.beginObject()
-                        json.name("id").value(id)
-                        json.name("name").value(name)
-                        json.name("phone").value(number)
+                        json.name("number").value(num)
+                        json.name("type").value(type)
                         json.endObject()
-
-                        vcf.write("BEGIN:VCARD\r\n")
-                        vcf.write("VERSION:3.0\r\n")
-                        vcf.write("FN:$name\r\n")
-                        vcf.write("TEL;TYPE=CELL:$number\r\n")
-                        vcf.write("END:VCARD\r\n")
-                        count += 1
                     }
+                    json.endArray()
+                    json.name("emails").beginArray()
+                    for (email in c.emails) json.value(email)
+                    json.endArray()
+                    if (c.org.isNotBlank()) json.name("org").value(c.org)
+                    if (c.note.isNotBlank()) json.name("note").value(c.note)
+                    json.endObject()
+
+                    vcf.write("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${c.name}\r\n")
+                    for ((num, _) in c.phones) vcf.write("TEL;TYPE=CELL:$num\r\n")
+                    for (email in c.emails) vcf.write("EMAIL:$email\r\n")
+                    if (c.org.isNotBlank()) vcf.write("ORG:${c.org}\r\n")
+                    if (c.note.isNotBlank()) vcf.write("NOTE:${c.note}\r\n")
+                    vcf.write("END:VCARD\r\n")
                 }
                 json.endArray()
             }
         }
-        return count
+        return contactsMap.size
     }
 
     /**

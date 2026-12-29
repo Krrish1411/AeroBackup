@@ -41,6 +41,10 @@ import java.util.concurrent.Executors
             strings = [Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS],
             alias = "contacts"
         ),
+        Permission(
+            strings = [Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR],
+            alias = "calendar"
+        ),
         Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = "notifications")
     ]
 )
@@ -70,6 +74,7 @@ class AndroidDataPlugin : Plugin() {
             put("smsGranted", false)
             put("callsGranted", calls)
             put("contactsGranted", contacts)
+            put("calendarGranted", granted(Manifest.permission.READ_CALENDAR))
             put("tier1Granted", allFiles && (calls || contacts))
             put("deviceModel", Build.MODEL ?: "Android")
             put("androidSdk", Build.VERSION.SDK_INT)
@@ -119,6 +124,10 @@ class AndroidDataPlugin : Plugin() {
         for (i in 0 until categories.length()) {
             requested.add(categories.optString(i, ""))
         }
+        val customArr = call.getArray("customFolders") ?: JSArray()
+        val customFolders = (0 until customArr.length()).mapNotNull {
+            customArr.optString(it, "").takeIf { s -> s.isNotBlank() }
+        }
 
         ioExecutor.execute {
             try {
@@ -163,10 +172,23 @@ class AndroidDataPlugin : Plugin() {
                         entries.put(apkEntries.getJSONObject(i))
                     }
                 }
-                for (mediaCat in listOf("photos", "videos", "docs", "downloads")) {
+                if (requested.contains("calendar")) {
+                    val outCal = File(stageDir, "calendar_events.json")
+                    if (CalendarCollector.exportCalendarEventsToJson(context, outCal) > 0) {
+                        entries.put(JSONObject().apply {
+                            put("source_path", outCal.absolutePath)
+                            put("archive_path", "meta/calendar_events.json")
+                            put("category", "calendar")
+                        })
+                    }
+                }
+                for (mediaCat in listOf("photos", "videos", "docs", "downloads", "recordings")) {
                     if (requested.contains(mediaCat)) {
                         StorageCategoryCollector.collectCategoryFiles(mediaCat, entries)
                     }
+                }
+                if (requested.contains("custom_folders") && customFolders.isNotEmpty()) {
+                    StorageCategoryCollector.collectCustomFolders(customFolders, entries)
                 }
 
                 call.resolve(JSObject().apply {
