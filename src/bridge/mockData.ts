@@ -135,6 +135,22 @@ export function createSampleScanResult(): StorageScanResult {
       '/storage/emulated/0/Download/tmp_extract',
       '/storage/emulated/0/Pictures/OldCache',
     ],
+    whatsappSentFiles: [
+      {
+        path: '/storage/emulated/0/WhatsApp/Media/WhatsApp Video/Sent/VID-20261220-WA0004.mp4',
+        name: 'VID-20261220-WA0004.mp4',
+        sizeBytes: Math.round(62 * MB),
+        mtimeMs: 1766200000000,
+        category: 'WhatsApp/Telegram',
+      },
+      {
+        path: '/storage/emulated/0/WhatsApp/Media/WhatsApp Images/Sent/IMG-20261218-WA0019.jpg',
+        name: 'IMG-20261218-WA0019.jpg',
+        sizeBytes: Math.round(4.2 * MB),
+        mtimeMs: 1766000000000,
+        category: 'WhatsApp/Telegram',
+      },
+    ],
     whatsappSentBytes: Math.round(3.7 * GB),
     whatsappReceivedBytes: Math.round(6.1 * GB),
     telegramBytes: Math.round(1.8 * GB),

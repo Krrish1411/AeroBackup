@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
 import {
   ArchiveRestore,
   HardDriveUpload,
@@ -10,7 +11,7 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-react';
-import { setNativeStatusBarStyle } from '../bridge/aeroBridge';
+import { isNativeAndroid, setNativeStatusBarStyle } from '../bridge/aeroBridge';
 import { APP_NAME } from '../lib/version';
 import { useAppStore, type AppTab } from '../store/useAppStore';
 import { useThemeStore } from '../store/useThemeStore';
@@ -40,6 +41,16 @@ export function AppShell({ children }: AppShellProps) {
 
   useEffect(() => {
     void refreshTierStatus();
+    if (!isNativeAndroid()) return;
+    let handle: { remove: () => Promise<void> } | null = null;
+    void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) void refreshTierStatus();
+    }).then((h) => {
+      handle = h;
+    });
+    return () => {
+      void handle?.remove();
+    };
   }, [refreshTierStatus]);
 
   // Call StatusBar.setStyle ONLY when resolvedTheme changes (never on route navigation).

@@ -128,6 +128,7 @@ export interface StorageScanResult {
   largestFiles: FileItem[];
   oldApks: FileItem[];
   emptyFolders: string[];
+  whatsappSentFiles: FileItem[];
   whatsappSentBytes: number;
   whatsappReceivedBytes: number;
   telegramBytes: number;

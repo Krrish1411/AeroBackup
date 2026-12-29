@@ -115,6 +115,9 @@ export function mapNativeScanResult(
     emptyFolders: arr(raw, 'empty_folders', 'emptyFolders').filter(
       (v): v is string => typeof v === 'string'
     ),
+    whatsappSentFiles: arr(raw, 'whatsapp_sent_files', 'whatsappSentFiles').map(
+      mapFileItem
+    ),
     whatsappSentBytes: num(raw, 'whatsapp_sent_bytes', 'whatsappSentBytes', sentBytes),
     whatsappReceivedBytes: num(
       raw,

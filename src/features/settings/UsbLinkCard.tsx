@@ -61,7 +61,7 @@ export function UsbLinkCard() {
     }
   };
 
-  const listUrl = `http://127.0.0.1:${status.port}/api/archives?pin=${status.pin}`;
+  const browserUrl = `http://127.0.0.1:${status.port}/?pin=${status.pin}`;
 
   return (
     <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
@@ -130,12 +130,12 @@ export function UsbLinkCard() {
               onCopy={() => void copyText('adb', status.adbCommand, 'ADB command')}
             />
             <CopyRow
-              label={listUrl}
+              label={browserUrl}
               copied={copiedKey === 'url'}
-              onCopy={() => void copyText('url', listUrl, 'archives URL')}
+              onCopy={() => void copyText('url', browserUrl, 'PC browser URL')}
             />
             <p className="text-[11px] text-[var(--ink-muted)]">
-              Open in Chromium-based browsers or curl on your PC after running the ADB forward command.
+              Run the ADB command on your PC, then open this URL in Chrome/Edge to download or upload archives with one click.
             </p>
           </div>
         ) : null}

@@ -15,6 +15,7 @@ import { APP_NAME, APP_VERSION, GITHUB_REPO } from '../../lib/version';
 import { useAppStore } from '../../store/useAppStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useThemeStore, type AccentPreset, type ThemeMode } from '../../store/useThemeStore';
+import { PermissionsCard } from './PermissionsCard';
 import { UsbLinkCard } from './UsbLinkCard';
 
 const MODE_TABS = [
@@ -174,6 +175,8 @@ export default function SettingsView() {
           </Switch.Root>
         </div>
       </section>
+
+      <PermissionsCard />
 
       <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

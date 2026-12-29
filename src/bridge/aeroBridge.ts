@@ -282,4 +282,30 @@ export const aeroBridge = {
     if (!isNativeAndroid()) return mockBridge.deletePaths(paths);
     return AeroCore.deleteVerifiedFiles({ paths });
   },
+
+  async deleteArchive(archivePath: string): Promise<{ deleted: boolean }> {
+    if (!isNativeAndroid()) return mockBridge.deleteArchive(archivePath);
+    return AeroCore.deleteArchive({ archivePath });
+  },
+
+  async pickExternalArchive(): Promise<{
+    cancelled: boolean;
+    fileName?: string;
+    filePath?: string;
+  }> {
+    if (!isNativeAndroid()) return mockBridge.pickExternalArchive();
+    return AndroidData.pickExternalArchive();
+  },
+
+  async promptInstallApk(apkPath: string): Promise<{ launched: boolean }> {
+    if (!isNativeAndroid()) return mockBridge.promptInstallApk(apkPath);
+    return AndroidData.promptInstallApk({ apkPath });
+  },
+
+  async restoreAppDataFolders(
+    extractedDir: string
+  ): Promise<{ restoredBuckets: number }> {
+    if (!isNativeAndroid()) return mockBridge.restoreAppDataFolders(extractedDir);
+    return ShizukuBridge.restoreAppDataFolders({ extractedDir });
+  },
 };

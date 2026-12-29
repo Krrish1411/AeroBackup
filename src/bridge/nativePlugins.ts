@@ -33,6 +33,7 @@ export interface AeroCoreNativePlugin {
     reclaimedBytes: number;
     failedPaths: string[];
   }>;
+  deleteArchive: (o: { archivePath: string }) => Promise<{ deleted: boolean }>;
   cancelJob: (o: { jobId: string }) => Promise<void>;
   addListener: (
     eventName: 'jobProgress',
@@ -49,6 +50,12 @@ export interface AndroidDataNativePlugin {
     categories: string[];
   }) => Promise<{ entriesJson: string }>;
   cleanupStaging: (o: { jobId: string }) => Promise<void>;
+  pickExternalArchive: () => Promise<{
+    cancelled: boolean;
+    fileName?: string;
+    filePath?: string;
+  }>;
+  promptInstallApk: (o: { apkPath: string }) => Promise<{ launched: boolean }>;
 }
 
 export interface ShizukuBridgeNativePlugin {
@@ -62,6 +69,9 @@ export interface ShizukuBridgeNativePlugin {
     jobId: string;
     packages: string[];
   }) => Promise<{ entriesJson: string }>;
+  restoreAppDataFolders: (o: {
+    extractedDir: string;
+  }) => Promise<{ restoredBuckets: number }>;
   batchInstallApksSilent: (o: {
     apkPaths: string[];
   }) => Promise<{ installed: number; failed: string[] }>;
