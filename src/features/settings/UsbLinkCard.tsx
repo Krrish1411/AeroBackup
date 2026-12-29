@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Check, Copy, Power, Usb } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
@@ -15,6 +15,19 @@ export function UsbLinkCard() {
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void aeroBridge
+      .getUsbLinkStatus()
+      .then((live) => {
+        if (active) setStatus(live);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleLink = async () => {
     setBusy(true);

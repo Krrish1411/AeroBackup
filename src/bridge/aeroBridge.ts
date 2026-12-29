@@ -212,6 +212,11 @@ export const aeroBridge = {
     return UsbLink.stopUsbLink();
   },
 
+  getUsbLinkStatus(): Promise<UsbLinkStatus> {
+    if (!isNativeAndroid()) return mockBridge.getUsbLinkStatus();
+    return UsbLink.getUsbLinkStatus();
+  },
+
   async batchInstallApksSilent(
     apkPaths: string[]
   ): Promise<{ installed: number; failed: string[] }> {

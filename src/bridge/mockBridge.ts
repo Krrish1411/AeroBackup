@@ -267,6 +267,10 @@ export const mockBridge = {
     return { ...mockUsb };
   },
 
+  async getUsbLinkStatus(): Promise<UsbLinkStatus> {
+    return { ...mockUsb };
+  },
+
   async batchInstallApksSilent(
     apkPaths: string[]
   ): Promise<{ installed: number; failed: string[] }> {

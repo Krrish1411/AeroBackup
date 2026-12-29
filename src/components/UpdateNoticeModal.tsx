@@ -78,7 +78,7 @@ export function UpdateNoticeModal({
               <Dialog.Description className="compact-modal-subtitle text-xs text-[var(--ink-secondary)]">
                 {isUpdate
                   ? `Installed v${APP_VERSION} → Available v${updateInfo?.version}`
-                  : notice?.message}
+                  : 'Announcement from AeroBackup'}
               </Dialog.Description>
             </div>
             <Dialog.Close

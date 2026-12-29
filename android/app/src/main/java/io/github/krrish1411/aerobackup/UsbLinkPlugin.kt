@@ -243,7 +243,10 @@ class UsbLinkPlugin : Plugin() {
                 return sendJson(output, 400, "Bad Request", """{"ok":false,"error":"Invalid ABK1 header or truncated upload"}""")
             }
             if (dest.exists()) dest.delete()
-            tmp.renameTo(dest)
+            if (!tmp.renameTo(dest)) {
+                tmp.delete()
+                return sendJson(output, 500, "Internal Server Error", """{"ok":false,"error":"Failed to finalize uploaded archive"}""")
+            }
             sendJson(output, 200, "OK", JSONObject().put("ok", true).put("fileName", name).toString())
         } finally {
             activeTransfers.decrementAndGet()
