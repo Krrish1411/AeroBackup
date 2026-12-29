@@ -1,8 +1,8 @@
 # Project State — AeroBackup
 
 - **Repository:** `krrish1411/AeroBackup`
-- **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 5 Complete (Phases 24–25 USB Link, Welcome Site, Pages CI & Update Popup) — Ready for Phase 26 Final QA
+- **Current Version:** `0.1.0-beta.1` (`versionCode: 2`)
+- **Current Stage:** Ready for Neon Final Audit Checkpoint #6 -> `v0.1.0-beta.1` Tag
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -51,8 +51,8 @@
 
 ### Wave 5: PC USB ADB Link, GitHub Pages Welcome Site & Update/Notice Popup
 - [x] Phase 24: `UsbLinkPlugin.kt` (Loopback `127.0.0.1:47821` + Session PIN) & PC USB Link UI (`commit: 55fec5c`)
-- [x] Phase 25: GitHub Pages Welcome/Download Page, `pages.yml` & GrowLedger-Style Update/Notice Popup (`commit: feat(phase-25)`)
+- [x] Phase 25: GitHub Pages Welcome/Download Page, `pages.yml` & GrowLedger-Style Update/Notice Popup (`commit: b36687c`)
 
 ### Wave 6: Final QA Hardening & Beta Release
-- [ ] Phase 26: 10-Gate Pre-Release QA Hardening, README, Version Sync & `v0.1.0-beta.1` Prep (`commit: TBD`)
+- [x] Phase 26: 10-Gate Pre-Release QA Hardening, README, Version Sync & `v0.1.0-beta.1` Prep (`commit: chore(phase-26)`)
 - **[ ] NEON FINAL RELEASE AUDIT CHECKPOINT #6 (Score: --/100)**
