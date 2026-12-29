@@ -55,12 +55,17 @@ export function PermissionsCard() {
       </div>
 
       <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 text-xs">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-medium text-[var(--ink-primary)]">All Files Access</span>
-          <StatusBadge
-            tone={allFilesGranted ? 'success' : 'warn'}
-            label={allFilesGranted ? 'Granted' : 'Required'}
-          />
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-[var(--ink-primary)]">All Files Access</span>
+            <StatusBadge
+              tone={allFilesGranted ? 'success' : 'warn'}
+              label={allFilesGranted ? 'Granted' : 'Required'}
+            />
+          </div>
+          <p className="text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+            Android requires turning this switch on once in Settings — returning here updates status automatically.
+          </p>
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="font-medium text-[var(--ink-primary)]">Call Logs &amp; Contacts</span>

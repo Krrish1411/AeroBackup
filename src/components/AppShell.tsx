@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   Moon,
   Settings,
-  Shield,
   Sparkles,
   Sun,
 } from 'lucide-react';
@@ -70,12 +69,11 @@ export function AppShell({ children }: AppShellProps) {
       {onboardingDone ? (
         <aside className="hidden md:flex md:w-60 md:shrink-0 md:flex-col md:border-r md:border-[var(--border-subtle)] md:bg-[var(--bg-surface)] md:p-4">
           <div className="mb-6 flex items-center gap-2.5 px-2">
-            <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-            >
-              <Shield className="h-5 w-5" strokeWidth={2} />
-            </div>
+            <img
+              src="/icon-192.png"
+              alt="AeroBackup"
+              className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-sm"
+            />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold tracking-tight">{APP_NAME}</p>
               <p className="text-xs text-[var(--ink-muted)]">Local-First Vault</p>
@@ -116,12 +114,11 @@ export function AppShell({ children }: AppShellProps) {
           }}
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <div
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg md:hidden"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-            >
-              <Shield className="h-4 w-4" strokeWidth={2} />
-            </div>
+            <img
+              src="/icon-192.png"
+              alt="AeroBackup"
+              className="h-8 w-8 shrink-0 rounded-lg object-cover shadow-sm md:hidden"
+            />
             <h1 className="truncate text-base font-semibold tracking-tight">
               {APP_NAME}
             </h1>
@@ -138,9 +135,9 @@ export function AppShell({ children }: AppShellProps) {
             className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] transition-all duration-150 active:scale-[0.97]"
           >
             {resolvedTheme === 'dark' ? (
-              <Sun className="h-5 w-5" strokeWidth={1.75} />
+              <Sun key="sun" className="icon-swap h-5 w-5" strokeWidth={1.75} />
             ) : (
-              <Moon className="h-5 w-5" strokeWidth={1.75} />
+              <Moon key="moon" className="icon-swap h-5 w-5" strokeWidth={1.75} />
             )}
           </button>
         </header>

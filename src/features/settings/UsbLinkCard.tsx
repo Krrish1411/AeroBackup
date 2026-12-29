@@ -4,6 +4,7 @@ import { Check, Copy, Power, Usb } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
 import type { UsbLinkStatus } from '../../bridge/types';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { UsbSetupGuide } from './UsbSetupGuide';
 
 export function UsbLinkCard() {
   const [status, setStatus] = useState<UsbLinkStatus>({
@@ -96,7 +97,7 @@ export function UsbLinkCard() {
               Method 2 · High-Speed USB ADB Link
             </p>
             <p className="text-[11px] text-[var(--ink-secondary)]">
-              Bound strictly to 127.0.0.1:{status.port} (never exposed on Wi-Fi).
+              Private USB link (zero Wi-Fi) — download archives OR stream a Direct-to-PC backup using 0 MB phone space.
             </p>
           </div>
           <button
@@ -140,6 +141,8 @@ export function UsbLinkCard() {
           </div>
         ) : null}
       </div>
+
+      <UsbSetupGuide />
     </section>
   );
 }
@@ -165,9 +168,9 @@ function CopyRow({
         className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--ink-primary)] transition-all duration-150 active:scale-[0.95]"
       >
         {copied ? (
-          <Check className="h-3.5 w-3.5 text-[var(--status-success)]" strokeWidth={2.5} />
+          <Check key="check" className="icon-swap h-3.5 w-3.5 text-[var(--status-success)]" strokeWidth={2.5} />
         ) : (
-          <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <Copy key="copy" className="icon-swap h-3.5 w-3.5" strokeWidth={1.75} />
         )}
       </button>
     </div>

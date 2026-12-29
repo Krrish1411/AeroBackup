@@ -104,6 +104,13 @@ export default function BackupWizardView() {
 
   const [nameError, setNameError] = useState<string | null>(null);
   const isTier2 = tierStatus?.activeTier === 2;
+  const freeBytes =
+    tierStatus &&
+    typeof tierStatus.totalCapacityBytes === 'number' &&
+    typeof tierStatus.usedBytes === 'number'
+      ? Math.max(0, tierStatus.totalCapacityBytes - tierStatus.usedBytes)
+      : null;
+  const isLowSpace = freeBytes !== null && freeBytes > 0 && freeBytes < 500 * 1024 * 1024;
 
   const validateAndStart = () => {
     const clean = archiveName.trim();
@@ -260,6 +267,21 @@ export default function BackupWizardView() {
             <p className="text-xs text-[var(--status-danger)]">{nameError}</p>
           ) : null}
         </div>
+
+        {isLowSpace ? (
+          <div className="flex flex-col gap-2 rounded-xl border border-[var(--status-warn)] bg-[var(--bg-subtle)] p-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[var(--ink-primary)]">
+              Low phone space (&lt; 500 MB free). Use PC USB Transfer → Direct-to-PC Live Backup to save straight to your PC using 0 MB phone space.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('settings')}
+              className="min-h-[40px] shrink-0 cursor-pointer rounded-lg border border-[var(--status-warn)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--status-warn)] active:scale-[0.97]"
+            >
+              Open USB Link
+            </button>
+          </div>
+        ) : null}
 
         <button
           type="button"

@@ -81,19 +81,21 @@ export default function App() {
         notice={notice}
       />
       <Suspense fallback={<ViewSkeleton />}>
-        {!onboardingDone ? (
-          <OnboardingFlow />
-        ) : activeTab === 'dashboard' ? (
-          <DashboardView />
-        ) : activeTab === 'backup' ? (
-          <BackupWizardView />
-        ) : activeTab === 'restore' ? (
-          <RestoreView />
-        ) : activeTab === 'cleaner' ? (
-          <CleanerHubView />
-        ) : (
-          <SettingsView />
-        )}
+        <div key={onboardingDone ? activeTab : 'onboarding'} className="view-enter">
+          {!onboardingDone ? (
+            <OnboardingFlow />
+          ) : activeTab === 'dashboard' ? (
+            <DashboardView />
+          ) : activeTab === 'backup' ? (
+            <BackupWizardView />
+          ) : activeTab === 'restore' ? (
+            <RestoreView />
+          ) : activeTab === 'cleaner' ? (
+            <CleanerHubView />
+          ) : (
+            <SettingsView />
+          )}
+        </div>
       </Suspense>
     </AppShell>
   );

@@ -30,17 +30,23 @@ const PROFILE_TABS = [
   { id: '12', label: 'Max L12' },
 ] as const;
 
-const ACCENTS: { id: AccentPreset; label: string }[] = [
-  { id: 'teal', label: 'Industrial Teal' },
-  { id: 'cobalt', label: 'Signal Cobalt' },
-  { id: 'emerald', label: 'Vault Emerald' },
-  { id: 'amber', label: 'Forge Amber' },
-  { id: 'slate', label: 'Monochrome Steel' },
+const ACCENTS: {
+  id: AccentPreset;
+  label: string;
+  lightHex: string;
+  darkHex: string;
+}[] = [
+  { id: 'teal', label: 'Industrial Teal', lightHex: '#0F766E', darkHex: '#2DD4BF' },
+  { id: 'cobalt', label: 'Signal Cobalt', lightHex: '#1D4ED8', darkHex: '#60A5FA' },
+  { id: 'emerald', label: 'Vault Emerald', lightHex: '#047857', darkHex: '#34D399' },
+  { id: 'amber', label: 'Forge Amber', lightHex: '#B45309', darkHex: '#FBBF24' },
+  { id: 'slate', label: 'Monochrome Steel', lightHex: '#334155', darkHex: '#CBD5E1' },
 ];
 
 export default function SettingsView() {
   const mode = useThemeStore((s) => s.mode);
   const accent = useThemeStore((s) => s.accent);
+  const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
   const setMode = useThemeStore((s) => s.setMode);
   const setAccent = useThemeStore((s) => s.setAccent);
 
@@ -112,28 +118,28 @@ export default function SettingsView() {
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {ACCENTS.map((item) => {
             const active = item.id === accent;
+            const swatchColor = resolvedTheme === 'dark' ? item.darkHex : item.lightHex;
             return (
               <button
                 key={item.id}
                 type="button"
-                data-accent={item.id}
                 onClick={() => setAccent(item.id)}
                 className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 text-xs font-medium active:scale-[0.98]"
                 style={{
                   backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
-                  borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
+                  borderColor: active ? swatchColor : 'var(--border-subtle)',
                   color: 'var(--ink-primary)',
                 }}
               >
                 <span className="flex items-center gap-2.5">
                   <span
                     className="h-3.5 w-3.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: 'var(--accent)' }}
+                    style={{ backgroundColor: swatchColor }}
                   />
                   <span>{item.label}</span>
                 </span>
                 {active ? (
-                  <Check className="h-4 w-4 shrink-0" style={{ color: 'var(--accent)' }} strokeWidth={2.5} />
+                  <Check className="h-4 w-4 shrink-0" style={{ color: swatchColor }} strokeWidth={2.5} />
                 ) : null}
               </button>
             );

@@ -28,10 +28,12 @@ export default function RestoreView() {
   const [manifest, setManifest] = useState<ArchiveManifest | null>(null);
   const [verifyState, setVerifyState] = useState<'idle' | 'verifying' | 'ok' | 'corrupt'>('idle');
   const [restoring, setRestoring] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const openArchive = useCallback(async (path: string) => {
     setActivePath(path);
     setVerifyState('idle');
+    setConfirmDelete(false);
     try {
       const data = await aeroBridge.inspectArchive(path);
       setManifest(data);
@@ -118,12 +120,12 @@ export default function RestoreView() {
   const handleDeleteArchive = async () => {
     if (!activePath) return;
     const fileName = activePath.split('/').pop() ?? activePath;
-    if (!window.confirm(`Delete ${fileName} permanently?`)) return;
     try {
       await aeroBridge.deleteArchive(activePath);
       setActivePath(null);
       setManifest(null);
       setVerifyState('idle');
+      setConfirmDelete(false);
       await refreshLocalArchives();
       toast.success(`Deleted ${fileName}.`);
     } catch (err) {
@@ -270,14 +272,34 @@ export default function RestoreView() {
                     : 'Verify Integrity (BLAKE3)'}
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={() => void handleDeleteArchive()}
-                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--status-danger)] active:scale-[0.98]"
-              >
-                <Trash2 className="h-4 w-4" strokeWidth={2} />
-                <span>Delete Archive</span>
-              </button>
+              {confirmDelete ? (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteArchive()}
+                    className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-xl px-4 text-xs font-semibold text-white active:scale-[0.98]"
+                    style={{ backgroundColor: 'var(--status-danger)' }}
+                  >
+                    Confirm Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--status-danger)] active:scale-[0.98]"
+                >
+                  <Trash2 className="h-4 w-4" strokeWidth={2} />
+                  <span>Delete Archive</span>
+                </button>
+              )}
             </div>
           </section>
 
