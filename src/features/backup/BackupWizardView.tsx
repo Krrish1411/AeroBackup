@@ -76,6 +76,14 @@ const CATEGORIES: CategoryDef[] = [
     badgeTone: 'neutral',
   },
   { id: 'recordings', label: 'Voice Recordings', desc: 'Recordings & voice notes', icon: Mic },
+  {
+    id: 'whatsapp',
+    label: 'WhatsApp Local',
+    desc: 'Media, chats DB & backups',
+    icon: MessageSquare,
+    badge: 'In-Place Restore',
+    badgeTone: 'accent',
+  },
   { id: 'docs', label: 'Documents', desc: 'PDFs & Office files', icon: FileText },
   { id: 'downloads', label: 'Downloads', desc: 'Download folder', icon: Download },
   {

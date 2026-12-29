@@ -27,6 +27,7 @@ export const ALL_TIER1_CATEGORIES: BackupCategoryId[] = [
   'photos',
   'videos',
   'recordings',
+  'whatsapp',
   'docs',
   'downloads',
   'apks',

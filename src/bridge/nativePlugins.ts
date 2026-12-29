@@ -115,6 +115,10 @@ export interface SystemRestoreNativePlugin {
     mediaSkipped: number;
     mediaScanned: number;
   }>;
+  installApkBundles: (o: {
+    apkPaths: string[];
+  }) => Promise<{ launched: number; totalBundles: number }>;
+  cleanupRestoreStaging: (o: { stagingDir: string }) => Promise<{ cleaned: boolean }>;
 }
 
 export const AeroCore = registerPlugin<AeroCoreNativePlugin>('AeroCore');

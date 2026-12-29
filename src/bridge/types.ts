@@ -24,6 +24,7 @@ export type BackupCategoryId =
   | 'photos'
   | 'videos'
   | 'recordings'
+  | 'whatsapp'
   | 'docs'
   | 'downloads'
   | 'custom_folders'

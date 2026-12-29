@@ -42,7 +42,8 @@ export async function applySystemRestore(
         p.startsWith('docs/') ||
         p.startsWith('downloads/') ||
         p.startsWith('recordings/') ||
-        p.startsWith('custom/')
+        p.startsWith('custom/') ||
+        p.startsWith('whatsapp/')
     ).length;
     return {
       contactsInserted: options.restoreContacts ? 12 : 0,
@@ -55,4 +56,20 @@ export async function applySystemRestore(
     };
   }
   return SystemRestore.applySystemRestore(options);
+}
+
+export async function installApkBundles(
+  apkPaths: string[]
+): Promise<{ launched: number; totalBundles: number }> {
+  if (!isNativeAndroid()) {
+    return { launched: apkPaths.length > 0 ? 1 : 0, totalBundles: apkPaths.length > 0 ? 1 : 0 };
+  }
+  return SystemRestore.installApkBundles({ apkPaths });
+}
+
+export async function cleanupRestoreStaging(
+  stagingDir: string
+): Promise<{ cleaned: boolean }> {
+  if (!isNativeAndroid()) return { cleaned: true };
+  return SystemRestore.cleanupRestoreStaging({ stagingDir });
 }
