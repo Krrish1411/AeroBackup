@@ -62,6 +62,9 @@ export interface ShizukuBridgeNativePlugin {
     jobId: string;
     packages: string[];
   }) => Promise<{ entriesJson: string }>;
+  batchInstallApksSilent: (o: {
+    apkPaths: string[];
+  }) => Promise<{ installed: number; failed: string[] }>;
 }
 
 export const AeroCore = registerPlugin<AeroCoreNativePlugin>('AeroCore');

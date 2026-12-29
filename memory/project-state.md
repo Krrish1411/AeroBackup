@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 3 Complete (Phases 16–19 Core Android UI) — Ready for Neon Reviewer Checkpoint #4 before Wave 4
+- **Current Stage:** Wave 3 Hardened (Checkpoint #4 Fixes + CP#3 Polish Complete) — Ready for Neon Checkpoint #4 Re-Audit
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -33,13 +33,13 @@
 - [x] Phase 13: Tier 1 Android Data Collectors (SMS, Call Logs, Contacts, APKs, App Blueprints) (`commit: 3f0a267`)
 - [x] Phase 14: Tier 2 Shizuku Bridge (`Android/data`, `Android/obb`, Silent Batch APK Install) (`commit: d5ee881`)
 - [x] Phase 15: Live Capacitor Bridge Wiring & `android-release.yml` (`cargo-ndk` + `libjxl` Signed APK) (`commit: d7e2187`, hardened: `94f9bfd`)
-- **[ ] NEON REVIEWER CHECKPOINT #3 (Score: --/100)**
+- **[x] NEON REVIEWER CHECKPOINT #3 (Score: 97/100 — GO, commit 94f9bfd)**
 
 ### Wave 3: Core Android UI (Shell, Onboarding, Backup & Restore)
 - [x] Phase 16: Responsive App Shell, Lazy Routing & 3-Step Android Onboarding (`commit: a1bf191`)
 - [x] Phase 17: Dashboard Screen (KPI Cards, Device Tier Status, Recent Archives) (`commit: 43763fa`)
 - [x] Phase 18: A-to-Z Backup Wizard & Live Progress Bottom Sheet (`commit: 75655ad`)
-- [x] Phase 19: Archive Inspector, Integrity Verify & Single-File / Full Restore (`commit: feat(phase-19)`)
+- [x] Phase 19: Archive Inspector, Integrity Verify & Single-File / Full Restore (`commit: 8af763b`, hardened in `fix(wave-3)`)
 - **[ ] NEON REVIEWER CHECKPOINT #4 (Score: --/100)**
 
 ### Wave 4: Built-in Storage Analyzer, Cleaner & Verify-Then-Purge

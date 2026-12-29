@@ -15,7 +15,6 @@ export default function DashboardView() {
   const openArchiveInRestore = useAppStore((s) => s.openArchiveInRestore);
 
   const [archives, setArchives] = useState<ArchiveSummary[]>([]);
-  const [usedGb, setUsedGb] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -23,15 +22,9 @@ export default function DashboardView() {
     async function load() {
       setLoading(true);
       try {
-        const [list, scan] = await Promise.all([
-          aeroBridge.listLocalArchives(),
-          aeroBridge.scanStorage().catch(() => null),
-        ]);
+        const list = await aeroBridge.listLocalArchives();
         if (!active) return;
         setArchives(list);
-        if (scan) {
-          setUsedGb(scan.totalUsedBytes / GB);
-        }
       } finally {
         if (active) setLoading(false);
       }
@@ -42,8 +35,15 @@ export default function DashboardView() {
     };
   }, []);
 
-  const totalOrigBytes = archives.reduce((acc, a) => acc + a.totalOriginalBytes, 0);
-  const totalStoredBytes = archives.reduce((acc, a) => acc + a.totalStoredBytes, 0);
+  const usedGb = tierStatus?.usedBytes ? tierStatus.usedBytes / GB : 0;
+  const totalOrigBytes = archives.reduce(
+    (acc, a) => acc + (Number(a.totalOriginalBytes) || 0),
+    0
+  );
+  const totalStoredBytes = archives.reduce(
+    (acc, a) => acc + (Number(a.totalStoredBytes) || 0),
+    0
+  );
   const backedUpGb = totalStoredBytes / GB;
   const savedPct =
     totalOrigBytes > 0

@@ -103,11 +103,19 @@ export default function RestoreView() {
         paths,
         '/storage/emulated/0/AeroBackup/Restored'
       );
-      toast.success(
-        `Restored ${count} ${count === 1 ? 'file' : 'files'}${
-          silentApkInstall ? ' (Shizuku APK install queued)' : ''
-        }.`
-      );
+      if (silentApkInstall) {
+        const apkPaths = paths
+          .filter((p) => p.toLowerCase().endsWith('.apk'))
+          .map((p) => `/storage/emulated/0/AeroBackup/Restored/${p}`);
+        if (apkPaths.length > 0) {
+          const installRes = await aeroBridge.batchInstallApksSilent(apkPaths);
+          toast.success(
+            `Restored ${count} ${count === 1 ? 'file' : 'files'} · Installed ${installRes.installed}/${apkPaths.length} APKs via Shizuku.`
+          );
+          return;
+        }
+      }
+      toast.success(`Restored ${count} ${count === 1 ? 'file' : 'files'}.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Restore cancelled or failed');
     } finally {
@@ -215,6 +223,7 @@ export default function RestoreView() {
           </section>
 
           <ArchiveBrowser
+            key={activePath ?? 'none'}
             entries={manifest.entries}
             isTier2={tierStatus?.activeTier === 2}
             restoring={restoring}

@@ -10,6 +10,7 @@ export interface AccessTierStatus {
   deviceModel?: string;
   androidSdk?: number;
   totalCapacityBytes?: number;
+  usedBytes?: number;
 }
 
 export type BackupCategoryId =

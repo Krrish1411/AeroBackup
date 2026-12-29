@@ -31,6 +31,10 @@ let mockTier: AccessTierStatus = {
   shizukuInstalled: true,
   shizukuGranted: false,
   activeTier: 1,
+  deviceModel: 'Preview Android Device',
+  androidSdk: 35,
+  totalCapacityBytes: 128 * GB,
+  usedBytes: Math.round(74.2 * GB),
 };
 
 let mockUsb: UsbLinkStatus = {
@@ -261,5 +265,11 @@ export const mockBridge = {
   async stopUsbLink(): Promise<UsbLinkStatus> {
     mockUsb = { ...mockUsb, running: false, activeTransfers: 0 };
     return { ...mockUsb };
+  },
+
+  async batchInstallApksSilent(
+    apkPaths: string[]
+  ): Promise<{ installed: number; failed: string[] }> {
+    return { installed: apkPaths.length, failed: [] };
   },
 };

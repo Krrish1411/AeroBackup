@@ -81,13 +81,17 @@ export function RecentArchivesCard({
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--ink-secondary)]">
                     <span>{formatDate(item.createdUnixMs)}</span>
                     <span className="font-mono-tech tabular-nums">
-                      {formatBytes(item.totalOriginalBytes)} → {formatBytes(item.totalStoredBytes)}
+                      {item.totalOriginalBytes > 0
+                        ? `${formatBytes(item.totalOriginalBytes)} → ${formatBytes(item.totalStoredBytes)}`
+                        : formatBytes(item.totalStoredBytes)}
                     </span>
-                    <StatusBadge
-                      tone={item.verified ? 'success' : 'neutral'}
-                      label={ratio}
-                      className="font-mono-tech tabular-nums"
-                    />
+                    {item.totalOriginalBytes > 0 ? (
+                      <StatusBadge
+                        tone={item.verified ? 'success' : 'neutral'}
+                        label={ratio}
+                        className="font-mono-tech tabular-nums"
+                      />
+                    ) : null}
                   </div>
                 </div>
 

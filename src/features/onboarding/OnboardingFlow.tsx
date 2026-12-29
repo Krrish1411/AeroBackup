@@ -145,9 +145,24 @@ export default function OnboardingFlow() {
           <button
             type="button"
             onClick={() => setStep(3)}
-            className="min-h-[44px] w-full cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 text-sm font-medium active:scale-[0.98]"
+            className="min-h-[44px] w-full cursor-pointer rounded-xl border px-4 text-sm font-semibold active:scale-[0.98]"
+            style={
+              tierStatus?.shizukuGranted
+                ? {
+                    backgroundColor: 'var(--accent)',
+                    borderColor: 'var(--accent)',
+                    color: 'var(--accent-ink)',
+                  }
+                : {
+                    backgroundColor: 'var(--bg-subtle)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--ink-primary)',
+                  }
+            }
           >
-            Skip for now — Use Tier 1
+            {tierStatus?.shizukuGranted
+              ? 'Continue with Tier 2'
+              : 'Skip for now — Use Tier 1'}
           </button>
         </section>
       ) : null}

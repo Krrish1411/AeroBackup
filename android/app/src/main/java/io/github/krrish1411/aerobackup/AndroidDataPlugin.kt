@@ -194,10 +194,15 @@ class AndroidDataPlugin : Plugin() {
                 call.reject("Invalid jobId")
                 return
             }
-            val stagingBase = File(context.cacheDir, "staging")
-            val target = File(stagingBase, jobId)
-            if (target.canonicalPath.startsWith(stagingBase.canonicalPath + File.separator)) {
-                target.deleteRecursively()
+            val bases = listOfNotNull(
+                File(context.cacheDir, "staging"),
+                context.externalCacheDir?.let { File(it, "staging") }
+            )
+            for (stagingBase in bases) {
+                val target = File(stagingBase, jobId)
+                if (target.canonicalPath.startsWith(stagingBase.canonicalPath + File.separator)) {
+                    target.deleteRecursively()
+                }
             }
         }
         call.resolve(JSObject().put("cleaned", true))

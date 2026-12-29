@@ -1,6 +1,8 @@
 package io.github.krrish1411.aerobackup
 
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.Build
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -137,6 +139,20 @@ class ShizukuBridgePlugin : Plugin() {
         for (i in 0 until packagesArr.length()) {
             val pkg = packagesArr.optString(i, "")
             if (pkg.matches(SAFE_PKG_REGEX)) packages.add(pkg)
+        }
+        if (packages.isEmpty()) {
+            val pm = context.packageManager
+            val apps = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getInstalledApplications(0)
+            }
+            for (app in apps) {
+                if ((app.flags and ApplicationInfo.FLAG_SYSTEM) == 0 && app.packageName.matches(SAFE_PKG_REGEX)) {
+                    packages.add(app.packageName)
+                }
+            }
         }
 
         ioExecutor.execute {

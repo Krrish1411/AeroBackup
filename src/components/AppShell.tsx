@@ -30,6 +30,7 @@ const NAV_ITEMS: { id: AppTab; label: string; icon: typeof LayoutDashboard }[] =
 
 export function AppShell({ children }: AppShellProps) {
   const activeTab = useAppStore((s) => s.activeTab);
+  const onboardingDone = useAppStore((s) => s.onboardingDone);
   const tierStatus = useAppStore((s) => s.tierStatus);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const refreshTierStatus = useAppStore((s) => s.refreshTierStatus);
@@ -55,42 +56,44 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] md:flex">
       {/* Desktop / wide left rail */}
-      <aside className="hidden md:flex md:w-60 md:shrink-0 md:flex-col md:border-r md:border-[var(--border-subtle)] md:bg-[var(--bg-surface)] md:p-4">
-        <div className="mb-6 flex items-center gap-2.5 px-2">
-          <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-          >
-            <Shield className="h-5 w-5" strokeWidth={2} />
+      {onboardingDone ? (
+        <aside className="hidden md:flex md:w-60 md:shrink-0 md:flex-col md:border-r md:border-[var(--border-subtle)] md:bg-[var(--bg-surface)] md:p-4">
+          <div className="mb-6 flex items-center gap-2.5 px-2">
+            <div
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+            >
+              <Shield className="h-5 w-5" strokeWidth={2} />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold tracking-tight">{APP_NAME}</p>
+              <p className="text-xs text-[var(--ink-muted)]">Local-First Vault</p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold tracking-tight">{APP_NAME}</p>
-            <p className="text-xs text-[var(--ink-muted)]">Local-First Vault</p>
-          </div>
-        </div>
 
-        <nav aria-label="Primary navigation" className="flex flex-col gap-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = item.id === activeTab;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors active:scale-[0.98]"
-                style={{
-                  backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                  color: active ? 'var(--accent)' : 'var(--ink-secondary)',
-                }}
-              >
-                <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </aside>
+          <nav aria-label="Primary navigation" className="flex flex-col gap-1">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = item.id === activeTab;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors active:scale-[0.98]"
+                  style={{
+                    backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                    color: active ? 'var(--accent)' : 'var(--ink-secondary)',
+                  }}
+                >
+                  <Icon className="h-5 w-5 shrink-0" strokeWidth={1.75} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+      ) : null}
 
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -133,39 +136,45 @@ export function AppShell({ children }: AppShellProps) {
 
         <main
           className="mx-auto w-full max-w-4xl flex-1 px-4 py-4 md:px-6 md:py-6"
-          style={{ paddingBottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}
+          style={
+            onboardingDone
+              ? { paddingBottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }
+              : undefined
+          }
         >
           {children}
         </main>
 
         {/* Mobile bottom navigation bar */}
-        <nav
-          aria-label="Mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm md:hidden"
-          style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
-        >
-          <div className="mx-auto flex max-w-lg items-center justify-around px-1 pt-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = item.id === activeTab;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className="flex min-h-[48px] min-w-[44px] flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors active:scale-[0.97]"
-                  style={{
-                    color: active ? 'var(--accent)' : 'var(--ink-muted)',
-                    backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                  }}
-                >
-                  <Icon className="h-5 w-5 shrink-0" strokeWidth={active ? 2 : 1.75} />
-                  <span className="text-[11px] font-medium leading-none">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
+        {onboardingDone ? (
+          <nav
+            aria-label="Mobile navigation"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm md:hidden"
+            style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
+          >
+            <div className="mx-auto flex max-w-lg items-center justify-around px-1 pt-1">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = item.id === activeTab;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className="flex min-h-[48px] min-w-[44px] flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-1 transition-colors active:scale-[0.97]"
+                    style={{
+                      color: active ? 'var(--accent)' : 'var(--ink-muted)',
+                      backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
+                    }}
+                  >
+                    <Icon className="h-5 w-5 shrink-0" strokeWidth={active ? 2 : 1.75} />
+                    <span className="text-[11px] font-medium leading-none">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        ) : null}
       </div>
     </div>
   );
