@@ -1,10 +1,247 @@
+import { useState } from 'react';
+import * as Switch from '@radix-ui/react-switch';
+import { toast } from 'sonner';
+import { Check, ExternalLink, RefreshCw, ShieldCheck, Usb, Zap } from 'lucide-react';
+import { aeroBridge } from '../../bridge/aeroBridge';
+import { SlidingTabs } from '../../components/ui/SlidingTabs';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { APP_NAME, APP_VERSION, GITHUB_REPO } from '../../lib/version';
+import { useAppStore } from '../../store/useAppStore';
+import { useSettingsStore } from '../../store/useSettingsStore';
+import {
+  useThemeStore,
+  type AccentPreset,
+  type ThemeMode,
+} from '../../store/useThemeStore';
+
+const MODE_TABS = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'system', label: 'System' },
+] as const;
+
+const PROFILE_TABS = [
+  { id: '1', label: 'Fast L1' },
+  { id: '6', label: 'Balanced L6' },
+  { id: '12', label: 'Max L12' },
+] as const;
+
+const ACCENTS: { id: AccentPreset; label: string }[] = [
+  { id: 'teal', label: 'Industrial Teal' },
+  { id: 'cobalt', label: 'Signal Cobalt' },
+  { id: 'emerald', label: 'Vault Emerald' },
+  { id: 'amber', label: 'Forge Amber' },
+  { id: 'slate', label: 'Monochrome Steel' },
+];
+
 export default function SettingsView() {
+  const mode = useThemeStore((s) => s.mode);
+  const accent = useThemeStore((s) => s.accent);
+  const setMode = useThemeStore((s) => s.setMode);
+  const setAccent = useThemeStore((s) => s.setAccent);
+
+  const tierStatus = useAppStore((s) => s.tierStatus);
+  const refreshTierStatus = useAppStore((s) => s.refreshTierStatus);
+
+  const defaultLevel = useSettingsStore((s) => s.defaultCompressionLevel);
+  const defaultJxl = useSettingsStore((s) => s.defaultLosslessJxl);
+  const checkUpdates = useSettingsStore((s) => s.checkUpdatesOnLaunch);
+  const setDefaultLevel = useSettingsStore((s) => s.setDefaultCompressionLevel);
+  const setDefaultJxl = useSettingsStore((s) => s.setDefaultLosslessJxl);
+  const setCheckUpdates = useSettingsStore((s) => s.setCheckUpdatesOnLaunch);
+
+  const [busy, setBusy] = useState(false);
+
+  const handleGrantShizuku = async () => {
+    setBusy(true);
+    try {
+      await aeroBridge.requestShizukuPermission();
+      await refreshTierStatus();
+      toast.success('Refreshed Shizuku tier status.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Shizuku request failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-      <h2 className="text-base font-semibold">Settings</h2>
-      <p className="mt-1 text-sm text-[var(--ink-secondary)]">
-        5-accent customizer, Shizuku diagnostics, and PC USB link land in Phases 23–24.
-      </p>
-    </section>
+    <div className="space-y-4">
+      <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <div>
+          <h2 className="text-base font-semibold">Appearance</h2>
+          <p className="text-xs text-[var(--ink-secondary)]">
+            Theme mode and WCAG-AA accent presets persist automatically.
+          </p>
+        </div>
+
+        <SlidingTabs
+          items={MODE_TABS}
+          value={mode}
+          onChange={(next) => setMode(next as ThemeMode)}
+          ariaLabel="Theme mode"
+          triggerKey={accent}
+        />
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {ACCENTS.map((item) => {
+            const active = item.id === accent;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-accent={item.id}
+                onClick={() => setAccent(item.id)}
+                className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 text-xs font-medium active:scale-[0.98]"
+                style={{
+                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+                  borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
+                  color: 'var(--ink-primary)',
+                }}
+              >
+                <span className="flex items-center gap-2.5">
+                  <span
+                    className="h-3.5 w-3.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  />
+                  <span>{item.label}</span>
+                </span>
+                {active ? (
+                  <Check className="h-4 w-4 shrink-0" style={{ color: 'var(--accent)' }} strokeWidth={2.5} />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">Backup Engine Defaults</h2>
+          <StatusBadge tone="accent" label="aerobackup-core v0.1.0 · JXL Ready" />
+        </div>
+
+        <SlidingTabs
+          items={PROFILE_TABS}
+          value={String(defaultLevel) as '1' | '6' | '12'}
+          onChange={(val) => setDefaultLevel(Number(val) as 1 | 6 | 12)}
+          ariaLabel="Default compression profile"
+        />
+
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold">Lossless JPEG → JPEG XL Default</p>
+            <p className="text-[11px] text-[var(--ink-secondary)]">
+              Byte-exact BLAKE3 verified; automatic raw fallback on mismatch.
+            </p>
+          </div>
+          <Switch.Root
+            checked={defaultJxl}
+            onCheckedChange={setDefaultJxl}
+            aria-label="Default lossless JPEG XL setting"
+            className="relative h-7 w-12 shrink-0 cursor-pointer rounded-full border border-[var(--border-strong)] transition-colors"
+            style={{ backgroundColor: defaultJxl ? 'var(--accent)' : 'var(--bg-surface)' }}
+          >
+            <Switch.Thumb
+              className="block h-5 w-5 rounded-full bg-white shadow transition-transform"
+              style={{ transform: defaultJxl ? 'translateX(22px)' : 'translateX(2px)' }}
+            />
+          </Switch.Root>
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Zap className="h-4 w-4 text-[var(--accent)]" strokeWidth={2} />
+            <h2 className="text-sm font-semibold">Tier 2 Shizuku Diagnostics</h2>
+          </div>
+          <StatusBadge
+            tone={tierStatus?.shizukuGranted ? 'success' : tierStatus?.shizukuInstalled ? 'warn' : 'neutral'}
+            label={
+              tierStatus?.shizukuGranted
+                ? 'Active (Tier 2)'
+                : tierStatus?.shizukuInstalled
+                  ? 'Installed · Not Granted'
+                  : 'Not Installed'
+            }
+          />
+        </div>
+
+        <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+          To enable Tier 2 without root: install Shizuku → enable Wireless Debugging in
+          Developer Options → pair & start Shizuku → grant access below.
+        </p>
+
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void handleGrantShizuku()}
+          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-xs font-semibold active:scale-[0.98] disabled:opacity-50"
+          style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+        >
+          <Zap className="h-4 w-4" strokeWidth={2} />
+          <span>{tierStatus?.shizukuGranted ? 'Refresh Shizuku Status' : 'Grant Shizuku Permission'}</span>
+        </button>
+      </section>
+
+      <section className="flex items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <Usb className="h-5 w-5 shrink-0 text-[var(--ink-secondary)]" strokeWidth={1.75} />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">PC USB ADB Link</p>
+          <p className="text-xs text-[var(--ink-secondary)]">
+            High-speed loopback transfer mode (127.0.0.1:47821 + PIN) arrives in Phase 24.
+          </p>
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold">Check GitHub Pages for updates & notices</p>
+            <p className="text-[11px] text-[var(--ink-secondary)]">
+              Turn off for 100% zero network requests.
+            </p>
+          </div>
+          <Switch.Root
+            checked={checkUpdates}
+            onCheckedChange={setCheckUpdates}
+            aria-label="Toggle automatic update checks"
+            className="relative h-7 w-12 shrink-0 cursor-pointer rounded-full border border-[var(--border-strong)] transition-colors"
+            style={{ backgroundColor: checkUpdates ? 'var(--accent)' : 'var(--bg-surface)' }}
+          >
+            <Switch.Thumb
+              className="block h-5 w-5 rounded-full bg-white shadow transition-transform"
+              style={{ transform: checkUpdates ? 'translateX(22px)' : 'translateX(2px)' }}
+            />
+          </Switch.Root>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => toast('Update checker connects in Phase 25.')}
+          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs font-semibold active:scale-[0.98]"
+        >
+          <RefreshCw className="h-3.5 w-3.5" strokeWidth={2} />
+          <span>Check Now</span>
+        </button>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--ink-secondary)]">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5 text-[var(--status-success)]" strokeWidth={2} />
+            <span>Zero telemetry · {APP_NAME} v{APP_VERSION}</span>
+          </span>
+          <a
+            href={`https://github.com/${GITHUB_REPO}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+          >
+            <span>{GITHUB_REPO}</span>
+            <ExternalLink className="h-3 w-3" strokeWidth={2} />
+          </a>
+        </div>
+      </section>
+    </div>
   );
 }

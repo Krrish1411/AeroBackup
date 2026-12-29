@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 4 — Phase 22 Complete (Cryptographic Verify-Then-Purge Flow) — Ready for Phase 23
+- **Current Stage:** Wave 4 Complete (Phases 20–23 Storage Analyzer, Verify-Then-Purge & Settings) — Ready for Neon Reviewer Checkpoint #5 before Wave 5
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -45,8 +45,8 @@
 ### Wave 4: Built-in Storage Analyzer, Cleaner & Verify-Then-Purge
 - [x] Phase 20: Custom Responsive SVG Storage Charts (`useContainerWidth`) & Analyzer Hub (`commit: 19b62de`)
 - [x] Phase 21: Exact Duplicate Hunter & Junk Tabs (Large Files, APKs, Corpses, WhatsApp/Telegram) (`commit: 324309a`)
-- [x] Phase 22: Verify-Then-Purge Cryptographic Workflow with Hold-to-Confirm (`commit: feat(phase-22)`)
-- [ ] Phase 23: Settings Screen, 5-Accent Customizer & Shizuku Diagnostics (`commit: TBD`)
+- [x] Phase 22: Verify-Then-Purge Cryptographic Workflow with Hold-to-Confirm (`commit: 76c5740`)
+- [x] Phase 23: Settings Screen, 5-Accent Customizer & Shizuku Diagnostics (`commit: feat(phase-23)`)
 - **[ ] NEON REVIEWER CHECKPOINT #5 (Score: --/100)**
 
 ### Wave 5: PC USB ADB Link, GitHub Pages Welcome Site & Update/Notice Popup
