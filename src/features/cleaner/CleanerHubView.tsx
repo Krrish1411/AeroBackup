@@ -7,6 +7,7 @@ import { useCleanerStore } from '../../store/useCleanerStore';
 import { DuplicateHunterTab } from './components/DuplicateHunterTab';
 import { SmartJunkTab } from './components/SmartJunkTab';
 import { CategoryBarChart, StorageDonutChart } from './components/StorageCharts';
+import { VerifyPurgeSheet } from './components/VerifyPurgeSheet';
 
 const CLEANER_TABS = [
   { id: 'overview', label: 'Overview' },
@@ -21,6 +22,7 @@ export default function CleanerHubView() {
 
   const scanResult = useCleanerStore((s) => s.scanResult);
   const selectedPaths = useCleanerStore((s) => s.selectedPathsForPurge);
+  const purgeSheetOpen = useCleanerStore((s) => s.purgeSheetOpen);
   const isScanning = useCleanerStore((s) => s.isScanning);
   const runFullScan = useCleanerStore((s) => s.runFullScan);
   const setPurgeSheetOpen = useCleanerStore((s) => s.setPurgeSheetOpen);
@@ -139,6 +141,7 @@ export default function CleanerHubView() {
           </button>
         </div>
       ) : null}
+      {purgeSheetOpen ? <VerifyPurgeSheet /> : null}
     </div>
   );
 }
