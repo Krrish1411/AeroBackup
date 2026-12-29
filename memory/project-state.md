@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 2 Hardened (Checkpoint #3 Fixes + CP#2 Polish Complete) — Ready for Neon Checkpoint #3 Re-Audit
+- **Current Stage:** Wave 3 Started — Phase 16 Complete (AppShell + Lazy Routes + 3-Step Onboarding) — Ready for Phase 17
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -32,11 +32,11 @@
 - [x] Phase 12: Kotlin JNI Bridge (`AeroCoreNative`), Foreground Service & `AeroCorePlugin` (`commit: 464d368`)
 - [x] Phase 13: Tier 1 Android Data Collectors (SMS, Call Logs, Contacts, APKs, App Blueprints) (`commit: 3f0a267`)
 - [x] Phase 14: Tier 2 Shizuku Bridge (`Android/data`, `Android/obb`, Silent Batch APK Install) (`commit: d5ee881`)
-- [x] Phase 15: Live Capacitor Bridge Wiring & `android-release.yml` (`cargo-ndk` + `libjxl` Signed APK) (`commit: d7e2187`, hardened in `fix(wave-2)`)
+- [x] Phase 15: Live Capacitor Bridge Wiring & `android-release.yml` (`cargo-ndk` + `libjxl` Signed APK) (`commit: d7e2187`, hardened: `94f9bfd`)
 - **[ ] NEON REVIEWER CHECKPOINT #3 (Score: --/100)**
 
 ### Wave 3: Core Android UI (Shell, Onboarding, Backup & Restore)
-- [ ] Phase 16: Responsive App Shell, Lazy Routing & 3-Step Android Onboarding (`commit: TBD`)
+- [x] Phase 16: Responsive App Shell, Lazy Routing & 3-Step Android Onboarding (`commit: feat(phase-16)`)
 - [ ] Phase 17: Dashboard Screen (KPI Cards, Device Tier Status, Recent Archives) (`commit: TBD`)
 - [ ] Phase 18: A-to-Z Backup Wizard & Live Progress Bottom Sheet (`commit: TBD`)
 - [ ] Phase 19: Archive Inspector, Integrity Verify & Single-File / Full Restore (`commit: TBD`)
