@@ -1,0 +1,237 @@
+import { useMemo, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import * as Switch from '@radix-ui/react-switch';
+import { Check, FolderDown, Search } from 'lucide-react';
+import type { ManifestEntry } from '../../bridge/types';
+import { formatBytes, middleTruncate } from '../../lib/formatBytes';
+
+interface ArchiveBrowserProps {
+  entries: ManifestEntry[];
+  isTier2: boolean;
+  restoring: boolean;
+  onRestoreSelected: (paths: string[], silentApkInstall: boolean) => void;
+  onRestoreAll: (silentApkInstall: boolean) => void;
+}
+
+const PAGE_SIZE = 100;
+
+export function ArchiveBrowser({
+  entries,
+  isTier2,
+  restoring,
+  onRestoreSelected,
+  onRestoreAll,
+}: ArchiveBrowserProps) {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<string>('all');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [silentInstall, setSilentInstall] = useState(false);
+
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const entry of entries) {
+      counts.set(entry.category, (counts.get(entry.category) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  }, [entries]);
+
+  const hasApks = useMemo(
+    () => entries.some((e) => e.category === 'apks' || e.archivePath.endsWith('.apk')),
+    [entries]
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return entries.filter((entry) => {
+      if (category !== 'all' && entry.category !== category) return false;
+      if (!q) return true;
+      return (
+        entry.archivePath.toLowerCase().includes(q) ||
+        entry.category.toLowerCase().includes(q)
+      );
+    });
+  }, [entries, category, query]);
+
+  const visibleEntries = filtered.slice(0, visibleCount);
+  const remaining = Math.max(0, filtered.length - visibleEntries.length);
+
+  const togglePath = (path: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(path)) {
+        next.delete(path);
+      } else {
+        next.add(path);
+      }
+      return next;
+    });
+  };
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Escape') {
+      setQuery('');
+    }
+  };
+
+  return (
+    <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
+          strokeWidth={1.75}
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setVisibleCount(PAGE_SIZE);
+          }}
+          onKeyDown={handleSearchKeyDown}
+          onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'center', behavior: 'smooth' })}
+          placeholder="Search files inside archive…"
+          aria-label="Search files inside archive"
+          className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] pl-9 pr-3 text-sm text-[var(--ink-primary)] outline-none"
+        />
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            setCategory('all');
+            setVisibleCount(PAGE_SIZE);
+          }}
+          className="min-h-[36px] cursor-pointer rounded-full border px-3 text-xs font-medium active:scale-[0.97]"
+          style={{
+            backgroundColor: category === 'all' ? 'var(--accent)' : 'var(--bg-subtle)',
+            borderColor: category === 'all' ? 'var(--accent)' : 'var(--border-subtle)',
+            color: category === 'all' ? 'var(--accent-ink)' : 'var(--ink-secondary)',
+          }}
+        >
+          All ({entries.length})
+        </button>
+        {categories.map(([cat, count]) => {
+          const active = category === cat;
+          return (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => {
+                setCategory(cat);
+                setVisibleCount(PAGE_SIZE);
+              }}
+              className="min-h-[36px] cursor-pointer rounded-full border px-3 text-xs font-medium capitalize active:scale-[0.97]"
+              style={{
+                backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
+                borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
+                color: active ? 'var(--accent-ink)' : 'var(--ink-secondary)',
+              }}
+            >
+              {cat} ({count})
+            </button>
+          );
+        })}
+      </div>
+
+      {hasApks && isTier2 ? (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold">Silent Batch Install APKs</p>
+            <p className="text-[11px] text-[var(--ink-secondary)]">
+              Uses Tier 2 Shizuku to install restored APKs automatically.
+            </p>
+          </div>
+          <Switch.Root
+            checked={silentInstall}
+            onCheckedChange={setSilentInstall}
+            aria-label="Enable silent batch APK install via Shizuku"
+            className="relative h-7 w-12 shrink-0 cursor-pointer rounded-full border border-[var(--border-strong)] transition-colors"
+            style={{ backgroundColor: silentInstall ? 'var(--accent)' : 'var(--bg-surface)' }}
+          >
+            <Switch.Thumb
+              className="block h-5 w-5 rounded-full bg-white shadow transition-transform"
+              style={{ transform: silentInstall ? 'translateX(22px)' : 'translateX(2px)' }}
+            />
+          </Switch.Root>
+        </div>
+      ) : null}
+
+      {visibleEntries.length === 0 ? (
+        <p className="rounded-xl bg-[var(--bg-subtle)] p-6 text-center text-xs text-[var(--ink-secondary)]">
+          No entries match your filter.
+        </p>
+      ) : (
+        <ul className="space-y-1.5">
+          {visibleEntries.map((entry) => {
+            const isChecked = selected.has(entry.archivePath);
+            return (
+              <li key={entry.archivePath}>
+                <button
+                  type="button"
+                  onClick={() => togglePath(entry.archivePath)}
+                  className="flex min-h-[48px] w-full cursor-pointer items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-left active:scale-[0.99]"
+                >
+                  <span
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border"
+                    style={{
+                      backgroundColor: isChecked ? 'var(--accent)' : 'var(--bg-surface)',
+                      borderColor: isChecked ? 'var(--accent)' : 'var(--border-strong)',
+                      color: 'var(--accent-ink)',
+                    }}
+                  >
+                    {isChecked ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : null}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p
+                      title={entry.archivePath}
+                      className="font-mono-tech break-all text-xs font-medium text-[var(--ink-primary)] sm:truncate sm:break-normal"
+                    >
+                      {middleTruncate(entry.archivePath, 40)}
+                    </p>
+                    <p className="font-mono-tech tabular-nums text-[11px] text-[var(--ink-muted)]">
+                      {entry.category} · {formatBytes(entry.originalSize)}
+                    </p>
+                  </div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {remaining > 0 ? (
+        <button
+          type="button"
+          onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+          className="min-h-[44px] w-full cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98]"
+        >
+          Load {Math.min(PAGE_SIZE, remaining)} More ({remaining} remaining)
+        </button>
+      ) : null}
+
+      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] flex flex-col gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 sm:flex-row md:bottom-4">
+        <button
+          type="button"
+          disabled={restoring || selected.size === 0}
+          onClick={() => onRestoreSelected(Array.from(selected), silentInstall)}
+          className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+          style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+        >
+          <FolderDown className="h-4 w-4" strokeWidth={2} />
+          <span>Restore Selected ({selected.size})</span>
+        </button>
+        <button
+          type="button"
+          disabled={restoring || entries.length === 0}
+          onClick={() => onRestoreAll(silentInstall)}
+          className="min-h-[44px] flex-1 cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Restore All ({entries.length})
+        </button>
+      </div>
+    </section>
+  );
+}

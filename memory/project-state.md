@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 3 — Phase 18 Complete (A-to-Z Backup Wizard + Live Progress Sheet) — Ready for Phase 19
+- **Current Stage:** Wave 3 Complete (Phases 16–19 Core Android UI) — Ready for Neon Reviewer Checkpoint #4 before Wave 4
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -38,8 +38,8 @@
 ### Wave 3: Core Android UI (Shell, Onboarding, Backup & Restore)
 - [x] Phase 16: Responsive App Shell, Lazy Routing & 3-Step Android Onboarding (`commit: a1bf191`)
 - [x] Phase 17: Dashboard Screen (KPI Cards, Device Tier Status, Recent Archives) (`commit: 43763fa`)
-- [x] Phase 18: A-to-Z Backup Wizard & Live Progress Bottom Sheet (`commit: feat(phase-18)`)
-- [ ] Phase 19: Archive Inspector, Integrity Verify & Single-File / Full Restore (`commit: TBD`)
+- [x] Phase 18: A-to-Z Backup Wizard & Live Progress Bottom Sheet (`commit: 75655ad`)
+- [x] Phase 19: Archive Inspector, Integrity Verify & Single-File / Full Restore (`commit: feat(phase-19)`)
 - **[ ] NEON REVIEWER CHECKPOINT #4 (Score: --/100)**
 
 ### Wave 4: Built-in Storage Analyzer, Cleaner & Verify-Then-Purge
