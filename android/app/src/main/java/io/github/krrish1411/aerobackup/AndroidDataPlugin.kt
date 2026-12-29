@@ -76,6 +76,7 @@ class AndroidDataPlugin : Plugin() {
             put("totalCapacityBytes", stat.totalBytes)
             put("freeBytes", stat.availableBytes)
             put("usedBytes", stat.totalBytes - stat.availableBytes)
+            put("usageStatsGranted", StorageAnalyzerCollector.hasUsageStatsPermission(context))
         }
     }
 
@@ -264,6 +265,39 @@ class AndroidDataPlugin : Plugin() {
                 call.reject("Failed to import archive: ${err.message}")
             }
         }
+    }
+
+    @PluginMethod
+    fun getDeviceStorageBreakdown(call: PluginCall) {
+        ioExecutor.execute {
+            try {
+                call.resolve(StorageAnalyzerCollector.collectDeviceStorageBreakdown(context))
+            } catch (err: Exception) {
+                call.reject("Failed to collect device storage breakdown: ${err.message}")
+            }
+        }
+    }
+
+    @PluginMethod
+    fun openUsageAccessSettings(call: PluginCall) {
+        StorageAnalyzerCollector.openUsageAccessSettings(context)
+        call.resolve(
+            JSObject().put(
+                "usageStatsGranted",
+                StorageAnalyzerCollector.hasUsageStatsPermission(context)
+            )
+        )
+    }
+
+    @PluginMethod
+    fun openAppInfoSettings(call: PluginCall) {
+        val pkg = call.getString("packageName") ?: ""
+        if (pkg.isBlank()) {
+            call.reject("packageName is required")
+            return
+        }
+        val ok = StorageAnalyzerCollector.openAppInfoSettings(context, pkg)
+        call.resolve(JSObject().put("launched", ok))
     }
 
     private fun resolveDisplayName(uri: Uri): String? {
