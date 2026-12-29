@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  web-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check source file line caps
+        run: npm run check:lines
+
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Verify Latin-only woff2 font budget (<= 180 KB)
+        run: |
+          if ls dist/assets/*.woff 2>/dev/null; then
+            echo "ERROR: legacy .woff file found in dist/assets/"
+            exit 1
+          fi
+          TOTAL_BYTES=$(find dist/assets -name '*.woff2' -printf '%s\n' | awk '{s+=$1} END {print s+0}')
+          echo "Total .woff2 font bytes: ${TOTAL_BYTES}"
+          if [ "$TOTAL_BYTES" -gt 184320 ]; then
+            echo "ERROR: Font budget exceeded (${TOTAL_BYTES} > 184320 bytes)"
+            exit 1
+          fi
