@@ -3,6 +3,7 @@ use std::path::Path;
 
 use crate::error::{AeroError, AeroResult};
 use crate::format::CodecId;
+use crate::jxl_codec;
 
 const PASSTHROUGH_EXTS: &[&str] = &[
     "mp4", "mkv", "mov", "avi", "zip", "7z", "gz", "apk", "mp3", "aac", "ogg", "webp", "heic",
@@ -86,10 +87,10 @@ pub fn encode_chunk(
     let clamped_level = level.clamp(1, 22);
     match codec {
         CodecId::RawPassthrough => Ok((CodecId::RawPassthrough, raw.to_vec())),
-        CodecId::JxlLosslessJpeg => {
-            // Lossless JPEG -> JXL transcoding is implemented in Phase 07.
-            Ok((CodecId::RawPassthrough, raw.to_vec()))
-        }
+        CodecId::JxlLosslessJpeg => match jxl_codec::encode_jpeg_lossless(raw)? {
+            Some(jxl_bytes) => Ok((CodecId::JxlLosslessJpeg, jxl_bytes)),
+            None => Ok((CodecId::RawPassthrough, raw.to_vec())),
+        },
         CodecId::ZstdStream => {
             let compressed = zstd::bulk::compress(raw, clamped_level)
                 .map_err(|e| AeroError::CodecError(format!("zstd compress failed: {e}")))?;
@@ -129,11 +130,7 @@ pub fn decode_chunk(
 ) -> AeroResult<Vec<u8>> {
     let raw = match codec {
         CodecId::RawPassthrough => stored.to_vec(),
-        CodecId::JxlLosslessJpeg => {
-            return Err(AeroError::CodecError(
-                "JXL decoding is not wired in this build".to_string(),
-            ));
-        }
+        CodecId::JxlLosslessJpeg => jxl_codec::decode_jxl_to_jpeg(stored)?,
         CodecId::ZstdStream => zstd::bulk::decompress(stored, expected_raw_len)
             .map_err(|e| AeroError::CodecError(format!("zstd decompress failed: {e}")))?,
         CodecId::ZstdDict => {
@@ -217,6 +214,21 @@ mod tests {
             let (used, stored) = encode_chunk(CodecId::ZstdDict, input, 6, Some(&dict_bytes))?;
             let decoded = decode_chunk(used, &stored, input.len(), Some(&dict_bytes))?;
             assert_eq!(decoded, input);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn jpeg_falls_back_to_passthrough_when_jxl_disabled() -> AeroResult<()> {
+        let jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0xFF, 0xD9];
+        let detected = detect_codec("DCIM/photo.jpg", &jpeg, jpeg.len(), false, true);
+        if !jxl_codec::is_jxl_enabled() {
+            assert_eq!(detected, CodecId::RawPassthrough);
+        }
+        let (used, stored) = encode_chunk(CodecId::JxlLosslessJpeg, &jpeg, 6, None)?;
+        if !jxl_codec::is_jxl_enabled() {
+            assert_eq!(used, CodecId::RawPassthrough);
+            assert_eq!(stored, jpeg);
         }
         Ok(())
     }
