@@ -1,7 +1,9 @@
+pub mod archive_writer;
 pub mod codec;
 pub mod error;
 pub mod format;
 pub mod jxl_codec;
+mod writer_chunks;
 
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
