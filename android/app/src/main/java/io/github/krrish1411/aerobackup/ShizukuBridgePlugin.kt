@@ -1,0 +1,225 @@
+package io.github.krrish1411.aerobackup
+
+import android.content.pm.PackageManager
+import com.getcapacitor.JSArray
+import com.getcapacitor.JSObject
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.CapacitorPlugin
+import org.json.JSONArray
+import org.json.JSONObject
+import rikka.shizuku.Shizuku
+import java.io.File
+import java.util.concurrent.Executors
+
+/**
+ * Tier 2 privileged bridge powered by Shizuku (`dev.rikka.shizuku:api:13.1.5`).
+ * Unlocks `Android/data`, `Android/obb`, and silent batch APK installation without root.
+ */
+@CapacitorPlugin(name = "ShizukuBridge")
+class ShizukuBridgePlugin : Plugin() {
+
+    private val ioExecutor = Executors.newSingleThreadExecutor()
+
+    override fun handleOnDestroy() {
+        ioExecutor.shutdownNow()
+        super.handleOnDestroy()
+    }
+
+    private fun isInstalled(): Boolean = try {
+        context.packageManager.getPackageInfo("moe.shizuku.privileged.api", 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+
+    private fun isBinderAlive(): Boolean = try {
+        Shizuku.pingBinder()
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun isGranted(): Boolean = try {
+        isBinderAlive() &&
+            !Shizuku.isPreV11() &&
+            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun runShizukuShell(command: Array<String>): Pair<Int, String> {
+        return try {
+            val method = Shizuku::class.java.getDeclaredMethod(
+                "newProcess",
+                Array<String>::class.java,
+                Array<String>::class.java,
+                String::class.java
+            )
+            method.isAccessible = true
+            val process = method.invoke(null, command, null, null) as Process
+            val output = process.inputStream.bufferedReader().readText()
+            val err = process.errorStream.bufferedReader().readText()
+            val code = process.waitFor()
+            Pair(code, (output + err).trim())
+        } catch (err: Throwable) {
+            Pair(-1, err.message ?: "Shizuku execution failed")
+        }
+    }
+
+    @PluginMethod
+    fun getStatus(call: PluginCall) {
+        val installed = isInstalled()
+        val running = isBinderAlive()
+        val granted = isGranted()
+        call.resolve(JSObject().apply {
+            put("installed", installed)
+            put("running", running)
+            put("granted", granted)
+            put("activeTier", if (granted) 2 else 1)
+        })
+    }
+
+    @PluginMethod
+    fun requestPermission(call: PluginCall) {
+        if (!isBinderAlive()) {
+            call.resolve(JSObject().put("granted", false).put("reason", "shizuku_not_running"))
+            return
+        }
+        if (isGranted()) {
+            call.resolve(JSObject().put("granted", true))
+            return
+        }
+        try {
+            val listener = object : Shizuku.OnRequestPermissionResultListener {
+                override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
+                    if (requestCode == REQ_SHIZUKU_CODE) {
+                        Shizuku.removeRequestPermissionResultListener(this)
+                        call.resolve(
+                            JSObject().put(
+                                "granted",
+                                grantResult == PackageManager.PERMISSION_GRANTED
+                            )
+                        )
+                    }
+                }
+            }
+            Shizuku.addRequestPermissionResultListener(listener)
+            Shizuku.requestPermission(REQ_SHIZUKU_CODE)
+        } catch (err: Throwable) {
+            call.resolve(JSObject().put("granted", false).put("reason", err.message ?: "failed"))
+        }
+    }
+
+    @PluginMethod
+    fun stageAppDataFolders(call: PluginCall) {
+        if (!isGranted()) {
+            call.reject("Shizuku permission is not granted")
+            return
+        }
+        val jobId = call.getString("jobId") ?: "shizuku-${System.currentTimeMillis()}"
+        val packagesArr = call.getArray("packages") ?: JSArray()
+        val packages = ArrayList<String>()
+        for (i in 0 until packagesArr.length()) {
+            val pkg = packagesArr.optString(i, "")
+            if (pkg.matches(SAFE_PKG_REGEX)) packages.add(pkg)
+        }
+
+        ioExecutor.execute {
+            val stageRoot = File(context.cacheDir, "staging/$jobId/app_data")
+            stageRoot.mkdirs()
+            val entries = JSONArray()
+            var skipped = 0
+
+            for (pkg in packages) {
+                for (sub in listOf("data", "obb")) {
+                    val src = "/storage/emulated/0/Android/$sub/$pkg"
+                    val dest = File(stageRoot, "$sub/$pkg")
+                    dest.parentFile?.mkdirs()
+                    val (code, _) = runShizukuShell(arrayOf("sh", "-c", "[ -d '$src' ] && cp -r '$src' '${dest.absolutePath}'"))
+                    if (code == 0 && dest.exists()) {
+                        dest.walkTopDown().filter { it.isFile }.forEach { f ->
+                            val rel = f.relativeTo(stageRoot).path
+                            entries.put(JSONObject().apply {
+                                put("source_path", f.absolutePath)
+                                put("archive_path", "android_ext/$rel")
+                                put("category", "app_data")
+                            })
+                        }
+                    } else {
+                        skipped += 1
+                    }
+                }
+            }
+
+            call.resolve(JSObject().apply {
+                put("jobId", jobId)
+                put("entriesJson", entries.toString())
+                put("count", entries.length())
+                put("skipped", skipped)
+            })
+        }
+    }
+
+    @PluginMethod
+    fun restoreAppDataFolders(call: PluginCall) {
+        if (!isGranted()) {
+            call.reject("Shizuku permission is not granted")
+            return
+        }
+        val extractedDir = call.getString("extractedDir") ?: ""
+        if (extractedDir.isBlank()) {
+            call.reject("extractedDir is required")
+            return
+        }
+        ioExecutor.execute {
+            val extRoot = File(extractedDir, "android_ext")
+            var restored = 0
+            for (sub in listOf("data", "obb")) {
+                val subDir = File(extRoot, sub)
+                if (!subDir.exists()) continue
+                val dest = "/storage/emulated/0/Android/$sub"
+                val (code, _) = runShizukuShell(arrayOf("cp", "-r", "${subDir.absolutePath}/.", dest))
+                if (code == 0) restored += 1
+            }
+            call.resolve(JSObject().put("restoredBuckets", restored))
+        }
+    }
+
+    @PluginMethod
+    fun batchInstallApksSilent(call: PluginCall) {
+        if (!isGranted()) {
+            call.reject("Shizuku permission is not granted")
+            return
+        }
+        val apkPaths = call.getArray("apkPaths") ?: JSArray()
+        ioExecutor.execute {
+            var installed = 0
+            val failed = JSArray()
+            val total = apkPaths.length()
+            for (i in 0 until total) {
+                val apkPath = apkPaths.optString(i, "")
+                if (apkPath.isBlank() || !File(apkPath).exists()) {
+                    failed.put(apkPath)
+                    continue
+                }
+                val (code, _) = runShizukuShell(arrayOf("pm", "install", "-r", apkPath))
+                if (code == 0) installed += 1 else failed.put(apkPath)
+                notifyListeners("shizukuProgress", JSObject().apply {
+                    put("current", i + 1)
+                    put("total", total)
+                    put("apkPath", apkPath)
+                })
+            }
+            call.resolve(JSObject().apply {
+                put("installed", installed)
+                put("failed", failed)
+            })
+        }
+    }
+
+    companion object {
+        private const val REQ_SHIZUKU_CODE = 4210
+        private val SAFE_PKG_REGEX = Regex("^[a-zA-Z0-9._-]+$")
+    }
+}

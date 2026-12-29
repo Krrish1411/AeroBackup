@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 2 — Phase 13 Complete (Tier 1 Android Data Collectors) — Ready for Phase 14
+- **Current Stage:** Wave 2 — Phase 14 Complete (Tier 2 Shizuku Bridge) — Ready for Phase 15
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -30,8 +30,8 @@
 ### Wave 2: Android Capacitor 8, Kotlin Plugins, Shizuku & Release CI
 - [x] Phase 11: Capacitor 8 Android Shell, Clean `MainActivity.java`, Manifest, R8 & Keep Rules (`commit: d1ab841`)
 - [x] Phase 12: Kotlin JNI Bridge (`AeroCoreNative`), Foreground Service & `AeroCorePlugin` (`commit: 464d368`)
-- [x] Phase 13: Tier 1 Android Data Collectors (SMS, Call Logs, Contacts, APKs, App Blueprints) (`commit: feat(phase-13)`)
-- [ ] Phase 14: Tier 2 Shizuku Bridge (`Android/data`, `Android/obb`, Silent Batch APK Install) (`commit: TBD`)
+- [x] Phase 13: Tier 1 Android Data Collectors (SMS, Call Logs, Contacts, APKs, App Blueprints) (`commit: 3f0a267`)
+- [x] Phase 14: Tier 2 Shizuku Bridge (`Android/data`, `Android/obb`, Silent Batch APK Install) (`commit: feat(phase-14)`)
 - [ ] Phase 15: Live Capacitor Bridge Wiring & `android-release.yml` (`cargo-ndk` + `libjxl` Signed APK) (`commit: TBD`)
 - **[ ] NEON REVIEWER CHECKPOINT #3 (Score: --/100)**
 
