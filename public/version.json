@@ -1,0 +1,21 @@
+{
+  "version": "0.1.0-beta.0",
+  "versionCode": 1,
+  "releasedAt": "2026-12-29",
+  "downloadUrl": "https://github.com/krrish1411/AeroBackup/releases/latest",
+  "apkUrl": "https://github.com/krrish1411/AeroBackup/releases/latest/download/AeroBackup-arm64-v8a.apk",
+  "changelog": [
+    "Initial Android Beta with Rust lossless engine (Zstd + FastCDC + Lossless JPEG XL)",
+    "A-to-Z Tier 1 + Shizuku Tier 2 backup and Verify-Then-Purge cleaner",
+    "Localhost-only PIN-gated PC USB ADB Link (127.0.0.1:47821)"
+  ],
+  "notice": {
+    "id": "welcome-beta-0",
+    "enabled": true,
+    "severity": "info",
+    "title": "Welcome to AeroBackup Beta",
+    "message": "Always verify your first .aerobackup archive before using Verify-Then-Purge. Report bugs on GitHub Issues.",
+    "actionLabel": "View Releases",
+    "actionUrl": "https://github.com/krrish1411/AeroBackup/releases"
+  }
+}

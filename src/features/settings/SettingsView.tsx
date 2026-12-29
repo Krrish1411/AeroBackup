@@ -5,6 +5,12 @@ import { Check, ExternalLink, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
 import { SlidingTabs } from '../../components/ui/SlidingTabs';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { UpdateNoticeModal } from '../../components/UpdateNoticeModal';
+import {
+  fetchRemoteVersion,
+  hasNewerVersion,
+  type RemoteVersionInfo,
+} from '../../lib/updateChecker';
 import { APP_NAME, APP_VERSION, GITHUB_REPO } from '../../lib/version';
 import { useAppStore } from '../../store/useAppStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
@@ -48,6 +54,28 @@ export default function SettingsView() {
   const setCheckUpdates = useSettingsStore((s) => s.setCheckUpdatesOnLaunch);
 
   const [busy, setBusy] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [remoteUpdate, setRemoteUpdate] = useState<RemoteVersionInfo | null>(null);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+
+  const handleCheckUpdates = async () => {
+    setCheckingUpdate(true);
+    try {
+      const remote = await fetchRemoteVersion();
+      if (!remote) {
+        toast('Unable to reach GitHub Pages right now.');
+        return;
+      }
+      if (hasNewerVersion(remote)) {
+        setRemoteUpdate(remote);
+        setUpdateModalOpen(true);
+      } else {
+        toast.success(`You're on the latest version (v${APP_VERSION}).`);
+      }
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   const handleGrantShizuku = async () => {
     setBusy(true);
@@ -208,11 +236,15 @@ export default function SettingsView() {
 
         <button
           type="button"
-          onClick={() => toast('Update checker connects in Phase 25.')}
-          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs font-semibold active:scale-[0.98]"
+          disabled={checkingUpdate}
+          onClick={() => void handleCheckUpdates()}
+          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs font-semibold active:scale-[0.98] disabled:opacity-50"
         >
-          <RefreshCw className="h-3.5 w-3.5" strokeWidth={2} />
-          <span>Check Now</span>
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${checkingUpdate ? 'animate-spin' : ''}`}
+            strokeWidth={2}
+          />
+          <span>{checkingUpdate ? 'Checking…' : 'Check Now'}</span>
         </button>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--ink-secondary)]">
@@ -231,6 +263,12 @@ export default function SettingsView() {
           </a>
         </div>
       </section>
+      <UpdateNoticeModal
+        open={updateModalOpen}
+        onOpenChange={setUpdateModalOpen}
+        updateInfo={remoteUpdate}
+        notice={null}
+      />
     </div>
   );
 }
