@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 0 Complete (Phase 04) — Ready for Neon Reviewer Checkpoint #1 before Wave 1
+- **Current Stage:** Wave 0 Complete (Phases 01–04) — Ready for Neon Reviewer Checkpoint #1
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -15,7 +15,7 @@
 - [x] Phase 01: Repo Hygiene, Dependencies, Version Source & Line-Cap Script (`commit: 945060d`)
 - [x] Phase 02: Latin-Only Fonts & Semantic Design Tokens (Light/Dark + 5 WCAG-AA Accents) (`89.79 kB` total `.woff2`, `commit: 5ed921c`)
 - [x] Phase 03: Theme/Accent Store & Typed Native Bridge + Dev Mock (`commit: b218352`)
-- [x] Phase 04: Approved UI Primitive Wrappers, Preview Shell & Base CI (`commit: feat(phase-04)`)
+- [x] Phase 04: Approved UI Primitive Wrappers, Preview Shell & Base CI (`commit: a453afc`)
 - **[ ] NEON REVIEWER CHECKPOINT #1 (Score: --/100)**
 
 ### Wave 1: Rust Core Engine (`core/aerobackup-core`)

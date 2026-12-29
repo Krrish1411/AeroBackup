@@ -31,7 +31,7 @@
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
-│  SHARED PRESENTATION LAYER (React 19 + TypeScript + Vite + Tailwind CSS)   │
+│  SHARED PRESENTATION LAYER (React 18 + TypeScript + Vite + Tailwind CSS)   │
 │  - Zustand selector stores (~3 KB) for live progress & scanner slices      │
 │  - Approved UI Primitives: sonner, vaul, @number-flow/react, @radix-ui/*   │
 │  - Custom Responsive SVG Charts (useContainerWidth ResizeObserver)         │
