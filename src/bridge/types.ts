@@ -1,0 +1,149 @@
+export interface AccessTierStatus {
+  tier1Granted: boolean;
+  allFilesGranted: boolean;
+  smsGranted: boolean;
+  callsGranted: boolean;
+  contactsGranted: boolean;
+  shizukuInstalled: boolean;
+  shizukuGranted: boolean;
+  activeTier: 1 | 2;
+}
+
+export type BackupCategoryId =
+  | 'sms'
+  | 'calls'
+  | 'contacts'
+  | 'photos'
+  | 'videos'
+  | 'docs'
+  | 'downloads'
+  | 'apks'
+  | 'app_blueprint'
+  | 'app_data';
+
+export type ManifestCategoryId = BackupCategoryId | 'other';
+
+export interface BackupJobRequest {
+  categories: BackupCategoryId[];
+  compressionLevel: 1 | 6 | 12;
+  enableLosslessJxl: boolean;
+  outputFileName: string;
+}
+
+export type JobStage =
+  | 'preparing'
+  | 'collecting'
+  | 'packing'
+  | 'verifying'
+  | 'extracting'
+  | 'purging'
+  | 'complete'
+  | 'cancelled'
+  | 'error';
+
+export interface JobProgressEvent {
+  jobId: string;
+  stage: JobStage;
+  currentItem: string;
+  processedBytes: number;
+  totalBytes: number;
+  storedBytes: number;
+  speedBytesPerSec: number;
+  percent: number;
+  done: boolean;
+  error?: string;
+}
+
+export interface ArchiveSummary {
+  archiveId: string;
+  fileName: string;
+  filePath: string;
+  createdUnixMs: number;
+  appVersion: string;
+  deviceModel: string;
+  androidSdk: number;
+  tierUsed: 1 | 2;
+  totalOriginalBytes: number;
+  totalStoredBytes: number;
+  dedupSavedBytes: number;
+  jxlSavedBytes: number;
+  entryCount: number;
+  verified: boolean;
+}
+
+export interface ManifestEntry {
+  archivePath: string;
+  category: ManifestCategoryId;
+  originalSize: number;
+  mtimeMs: number;
+  fileBlake3Hex: string;
+  chunkHashesHex: string[];
+}
+
+export interface ArchiveManifest {
+  archiveId: string;
+  createdUnixMs: number;
+  appVersion: string;
+  deviceModel: string;
+  androidSdk: number;
+  tierUsed: 1 | 2;
+  totalOriginalBytes: number;
+  totalStoredBytes: number;
+  dedupSavedBytes: number;
+  jxlSavedBytes: number;
+  entryCount: number;
+  entries: ManifestEntry[];
+}
+
+export interface CategoryBreakdown {
+  category: string;
+  bytes: number;
+  fileCount: number;
+}
+
+export interface FileItem {
+  path: string;
+  name: string;
+  sizeBytes: number;
+  mtimeMs: number;
+  category: string;
+}
+
+export interface DuplicateGroup {
+  hashHex: string;
+  sizeBytes: number;
+  reclaimableBytes: number;
+  paths: string[];
+}
+
+export interface StorageScanResult {
+  totalUsedBytes: number;
+  totalCapacityBytes: number;
+  reclaimableBytes: number;
+  categories: CategoryBreakdown[];
+  largestFiles: FileItem[];
+  oldApks: FileItem[];
+  emptyFolders: string[];
+  whatsappSentBytes: number;
+  whatsappReceivedBytes: number;
+  telegramBytes: number;
+  scannedAtMs: number;
+}
+
+export interface VerifyPurgeResult {
+  archivePath: string;
+  archiveVerified: boolean;
+  purgedCount: number;
+  reclaimedBytes: number;
+  failedPaths: string[];
+}
+
+export interface UsbLinkStatus {
+  running: boolean;
+  port: number;
+  pin: string;
+  adbCommand: string;
+  activeTransfers: number;
+}
+
+export type ProgressCallback = (event: JobProgressEvent) => void;
