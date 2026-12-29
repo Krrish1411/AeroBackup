@@ -182,7 +182,7 @@ class AndroidDataPlugin : Plugin() {
                         })
                     }
                 }
-                for (mediaCat in listOf("photos", "videos", "docs", "downloads", "recordings")) {
+                for (mediaCat in listOf("photos", "videos", "docs", "downloads", "recordings", "whatsapp")) {
                     if (requested.contains(mediaCat)) {
                         StorageCategoryCollector.collectCategoryFiles(mediaCat, entries)
                     }

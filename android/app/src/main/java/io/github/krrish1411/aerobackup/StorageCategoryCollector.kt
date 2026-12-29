@@ -22,6 +22,12 @@ object StorageCategoryCollector {
         "Voice Recorder",
         "CallRecordings"
     )
+    private val WHATSAPP_DIRS = listOf(
+        "Android/media/com.whatsapp/WhatsApp",
+        "Android/media/com.whatsapp.w4b/WhatsApp Business",
+        "WhatsApp"
+    )
+    private val WHATSAPP_SKIP_DIRS = setOf(".Thumbs", ".Trash", ".Links", ".Shared")
 
     fun collectCategoryFiles(category: String, out: JSONArray) {
         val root = Environment.getExternalStorageDirectory()
@@ -49,6 +55,30 @@ object StorageCategoryCollector {
                                 put("source_path", file.absolutePath)
                                 put("archive_path", "recordings/$rel")
                                 put("category", "recordings")
+                            })
+                        }
+                }
+            }
+            "whatsapp" -> {
+                val seenCanonical = HashSet<String>()
+                for (sub in WHATSAPP_DIRS) {
+                    val dir = File(root, sub)
+                    if (!dir.exists() || !dir.isDirectory) continue
+                    val canonical = try {
+                        dir.canonicalPath
+                    } catch (_: Exception) {
+                        continue
+                    }
+                    if (!seenCanonical.add(canonical)) continue
+                    dir.walkTopDown()
+                        .onEnter { d -> !WHATSAPP_SKIP_DIRS.contains(d.name) }
+                        .filter { f -> f.isFile && f.canRead() }
+                        .forEach { file ->
+                            val rel = file.relativeTo(root).path.replace('\\', '/')
+                            out.put(JSONObject().apply {
+                                put("source_path", file.absolutePath)
+                                put("archive_path", "whatsapp/$rel")
+                                put("category", "whatsapp")
                             })
                         }
                 }

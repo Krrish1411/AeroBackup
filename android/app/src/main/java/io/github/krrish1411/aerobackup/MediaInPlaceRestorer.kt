@@ -14,7 +14,15 @@ import java.io.FileOutputStream
 object MediaInPlaceRestorer {
     data class MediaRestoreStats(val restored: Int, val skipped: Int, val scanned: Int)
 
-    private val MEDIA_PREFIXES = listOf("photos/", "videos/", "docs/", "downloads/", "recordings/", "custom/")
+    private val MEDIA_PREFIXES = listOf(
+        "photos/",
+        "videos/",
+        "docs/",
+        "downloads/",
+        "recordings/",
+        "custom/",
+        "whatsapp/"
+    )
 
     private fun resolveTarget(storageRoot: File, archivePath: String): File? {
         val normalized = archivePath.replace('\\', '/').trimStart('/')
