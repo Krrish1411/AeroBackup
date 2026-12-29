@@ -1,0 +1,271 @@
+import { useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import * as Switch from '@radix-ui/react-switch';
+import {
+  Check,
+  Download,
+  FileText,
+  Film,
+  HardDriveUpload,
+  Image as ImageIcon,
+  Lock,
+  MessageSquare,
+  Package,
+  Phone,
+  ShieldAlert,
+  Users,
+} from 'lucide-react';
+import type { BackupCategoryId } from '../../bridge/types';
+import { SlidingTabs } from '../../components/ui/SlidingTabs';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { useAppStore } from '../../store/useAppStore';
+import {
+  ALL_TIER1_CATEGORIES,
+  RESCUE_PRESET,
+  useBackupStore,
+} from '../../store/useBackupStore';
+import { BackupProgressSheet } from './BackupProgressSheet';
+
+const PROFILE_TABS = [
+  { id: '1', label: 'Fast L1' },
+  { id: '6', label: 'Balanced L6' },
+  { id: '12', label: 'Max L12' },
+] as const;
+
+interface CategoryDef {
+  id: BackupCategoryId;
+  label: string;
+  desc: string;
+  icon: typeof ImageIcon;
+  badge?: string;
+  badgeTone?: 'accent' | 'neutral' | 'warn';
+  tier2?: boolean;
+}
+
+const CATEGORIES: CategoryDef[] = [
+  { id: 'sms', label: 'SMS & MMS', desc: 'Message threads JSON', icon: MessageSquare },
+  { id: 'calls', label: 'Call Logs', desc: 'Call history JSON', icon: Phone },
+  { id: 'contacts', label: 'Contacts', desc: 'JSON + vCard 3.0', icon: Users },
+  {
+    id: 'photos',
+    label: 'Photos',
+    desc: 'DCIM & Pictures',
+    icon: ImageIcon,
+    badge: 'Lossless JXL',
+    badgeTone: 'accent',
+  },
+  {
+    id: 'videos',
+    label: 'Videos',
+    desc: 'Movies & Camera',
+    icon: Film,
+    badge: 'Zero-Waste Passthrough',
+    badgeTone: 'neutral',
+  },
+  { id: 'docs', label: 'Documents', desc: 'PDFs & Office files', icon: FileText },
+  { id: 'downloads', label: 'Downloads', desc: 'Download folder', icon: Download },
+  { id: 'apks', label: 'Installed APKs', desc: 'Base & split APKs + blueprints', icon: Package },
+  {
+    id: 'app_data',
+    label: 'Android/data & OBB',
+    desc: 'App external data',
+    icon: Lock,
+    badge: 'Shizuku Required',
+    badgeTone: 'warn',
+    tier2: true,
+  },
+];
+
+const INVALID_NAME_REGEX = /[<>:"/\\|?*]/;
+
+export default function BackupWizardView() {
+  const tierStatus = useAppStore((s) => s.tierStatus);
+  const setActiveTab = useAppStore((s) => s.setActiveTab);
+
+  const selected = useBackupStore((s) => s.selectedCategories);
+  const level = useBackupStore((s) => s.compressionLevel);
+  const jxl = useBackupStore((s) => s.enableLosslessJxl);
+  const archiveName = useBackupStore((s) => s.archiveName);
+  const isRunning = useBackupStore((s) => s.isRunning);
+  const toggleCategory = useBackupStore((s) => s.toggleCategory);
+  const setCategories = useBackupStore((s) => s.setCategories);
+  const setCompressionLevel = useBackupStore((s) => s.setCompressionLevel);
+  const setEnableLosslessJxl = useBackupStore((s) => s.setEnableLosslessJxl);
+  const setArchiveName = useBackupStore((s) => s.setArchiveName);
+  const startBackup = useBackupStore((s) => s.startBackup);
+
+  const [nameError, setNameError] = useState<string | null>(null);
+  const isTier2 = tierStatus?.activeTier === 2;
+
+  const validateAndStart = () => {
+    const clean = archiveName.trim();
+    if (!clean) {
+      setNameError('Archive filename is required.');
+      return;
+    }
+    if (INVALID_NAME_REGEX.test(clean) || clean.includes('..')) {
+      setNameError('Filename cannot contain slashes, "..", or special characters.');
+      return;
+    }
+    setNameError(null);
+    void startBackup();
+  };
+
+  const handleNameKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      validateAndStart();
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold">A-to-Z Backup Wizard</h2>
+            <p className="text-xs text-[var(--ink-secondary)]">
+              Destination: Internal Storage/AeroBackup/ (USB MTP & ADB ready)
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setCategories([...RESCUE_PRESET])}
+              className="min-h-[44px] cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold active:scale-[0.97]"
+            >
+              Rescue Priority
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategories([...ALL_TIER1_CATEGORIES])}
+              className="min-h-[44px] cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-medium active:scale-[0.97]"
+            >
+              Select All
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
+          {CATEGORIES.map((cat) => {
+            const Icon = cat.icon;
+            const locked = Boolean(cat.tier2 && !isTier2);
+            const active = selected.includes(cat.id);
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  if (locked) {
+                    setActiveTab('settings');
+                    return;
+                  }
+                  toggleCategory(cat.id);
+                }}
+                className="flex min-h-[76px] cursor-pointer flex-col items-start justify-between gap-2 rounded-xl border p-3 text-left active:scale-[0.98]"
+                style={{
+                  borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
+                  backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
+                }}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <Icon
+                    className="h-4 w-4 shrink-0"
+                    style={{ color: active ? 'var(--accent)' : 'var(--ink-secondary)' }}
+                    strokeWidth={1.75}
+                  />
+                  {active && !locked ? (
+                    <Check className="h-4 w-4 text-[var(--accent)]" strokeWidth={2.5} />
+                  ) : locked ? (
+                    <ShieldAlert className="h-4 w-4 text-[var(--status-warn)]" strokeWidth={2} />
+                  ) : null}
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold text-[var(--ink-primary)]">{cat.label}</p>
+                  <p className="text-[11px] text-[var(--ink-secondary)]">{cat.desc}</p>
+                  {cat.badge ? (
+                    <StatusBadge
+                      tone={locked ? 'warn' : (cat.badgeTone ?? 'neutral')}
+                      label={cat.badge}
+                      className="mt-1"
+                    />
+                  ) : null}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-[var(--ink-primary)]">
+            Compression Profile
+          </p>
+          <SlidingTabs
+            items={PROFILE_TABS}
+            value={String(level) as '1' | '6' | '12'}
+            onChange={(val) => setCompressionLevel(Number(val) as 1 | 6 | 12)}
+            ariaLabel="Compression profile"
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold">Lossless JPEG → JPEG XL</p>
+            <p className="text-[11px] text-[var(--ink-secondary)]">
+              ~15–20% smaller, byte-exact BLAKE3 verified with automatic fallback.
+            </p>
+          </div>
+          <Switch.Root
+            checked={jxl}
+            onCheckedChange={setEnableLosslessJxl}
+            aria-label="Enable lossless JPEG to JPEG XL transcoding"
+            className="relative h-7 w-12 shrink-0 cursor-pointer rounded-full border border-[var(--border-strong)] transition-colors"
+            style={{ backgroundColor: jxl ? 'var(--accent)' : 'var(--bg-surface)' }}
+          >
+            <Switch.Thumb
+              className="block h-5 w-5 rounded-full bg-white shadow transition-transform"
+              style={{ transform: jxl ? 'translateX(22px)' : 'translateX(2px)' }}
+            />
+          </Switch.Root>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="archive-name" className="text-xs font-semibold">
+            Archive Filename
+          </label>
+          <input
+            id="archive-name"
+            type="text"
+            value={archiveName}
+            onChange={(e) => {
+              setArchiveName(e.target.value);
+              if (nameError) setNameError(null);
+            }}
+            onKeyDown={handleNameKeyDown}
+            onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'center', behavior: 'smooth' })}
+            className="font-mono-tech min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 text-xs text-[var(--ink-primary)] outline-none"
+          />
+          {nameError ? (
+            <p className="text-xs text-[var(--status-danger)]">{nameError}</p>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          disabled={isRunning || selected.length === 0}
+          onClick={validateAndStart}
+          className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+          style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+        >
+          <HardDriveUpload className="h-4 w-4" strokeWidth={2} />
+          <span>Start Lossless Backup ({selected.length})</span>
+        </button>
+      </section>
+
+      <BackupProgressSheet />
+    </div>
+  );
+}

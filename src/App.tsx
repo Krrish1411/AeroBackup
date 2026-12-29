@@ -5,7 +5,7 @@ import { useAppStore } from './store/useAppStore';
 
 const OnboardingFlow = lazy(() => import('./features/onboarding/OnboardingFlow'));
 const DashboardView = lazy(() => import('./features/dashboard/DashboardView'));
-const BackupView = lazy(() => import('./features/backup/BackupView'));
+const BackupWizardView = lazy(() => import('./features/backup/BackupWizardView'));
 const RestoreView = lazy(() => import('./features/restore/RestoreView'));
 const CleanerView = lazy(() => import('./features/cleaner/CleanerView'));
 const SettingsView = lazy(() => import('./features/settings/SettingsView'));
@@ -32,7 +32,7 @@ export default function App() {
         ) : activeTab === 'dashboard' ? (
           <DashboardView />
         ) : activeTab === 'backup' ? (
-          <BackupView />
+          <BackupWizardView />
         ) : activeTab === 'restore' ? (
           <RestoreView />
         ) : activeTab === 'cleaner' ? (

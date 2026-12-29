@@ -1,0 +1,165 @@
+import { create } from 'zustand';
+import { toast } from 'sonner';
+import { aeroBridge } from '../bridge/aeroBridge';
+import type {
+  ArchiveSummary,
+  BackupCategoryId,
+  JobProgressEvent,
+} from '../bridge/types';
+
+function defaultArchiveName(): string {
+  const date = new Date().toISOString().slice(0, 10);
+  return `AeroBackup_${date}.aerobackup`;
+}
+
+export const RESCUE_PRESET: BackupCategoryId[] = [
+  'sms',
+  'calls',
+  'contacts',
+  'photos',
+  'docs',
+];
+
+export const ALL_TIER1_CATEGORIES: BackupCategoryId[] = [
+  'sms',
+  'calls',
+  'contacts',
+  'photos',
+  'videos',
+  'docs',
+  'downloads',
+  'apks',
+  'app_blueprint',
+];
+
+export interface BackupStoreState {
+  selectedCategories: BackupCategoryId[];
+  compressionLevel: 1 | 6 | 12;
+  enableLosslessJxl: boolean;
+  archiveName: string;
+  jobProgress: JobProgressEvent | null;
+  lastArchive: ArchiveSummary | null;
+  isRunning: boolean;
+  sheetOpen: boolean;
+  errorMessage: string | null;
+  toggleCategory: (id: BackupCategoryId) => void;
+  setCategories: (ids: BackupCategoryId[]) => void;
+  setCompressionLevel: (level: 1 | 6 | 12) => void;
+  setEnableLosslessJxl: (enabled: boolean) => void;
+  setArchiveName: (name: string) => void;
+  setSheetOpen: (open: boolean) => void;
+  startBackup: () => Promise<void>;
+  cancelActiveBackup: () => Promise<void>;
+}
+
+export const useBackupStore = create<BackupStoreState>((set, get) => ({
+  selectedCategories: [...RESCUE_PRESET],
+  compressionLevel: 6,
+  enableLosslessJxl: true,
+  archiveName: defaultArchiveName(),
+  jobProgress: null,
+  lastArchive: null,
+  isRunning: false,
+  sheetOpen: false,
+  errorMessage: null,
+
+  toggleCategory: (id) => {
+    const current = get().selectedCategories;
+    const next = current.includes(id)
+      ? current.filter((c) => c !== id)
+      : [...current, id];
+    set({ selectedCategories: next });
+  },
+
+  setCategories: (selectedCategories) => set({ selectedCategories }),
+  setCompressionLevel: (compressionLevel) => set({ compressionLevel }),
+  setEnableLosslessJxl: (enableLosslessJxl) => set({ enableLosslessJxl }),
+  setArchiveName: (archiveName) => set({ archiveName }),
+  setSheetOpen: (sheetOpen) => set({ sheetOpen }),
+
+  startBackup: async () => {
+    const { selectedCategories, compressionLevel, enableLosslessJxl, archiveName } = get();
+    if (selectedCategories.length === 0) {
+      toast.error('Select at least one category to back up.');
+      return;
+    }
+    const trimmed = archiveName.trim();
+    const safeName = trimmed.endsWith('.aerobackup')
+      ? trimmed
+      : `${trimmed}.aerobackup`;
+
+    set({
+      isRunning: true,
+      sheetOpen: true,
+      errorMessage: null,
+      lastArchive: null,
+      jobProgress: {
+        jobId: 'pending',
+        stage: 'preparing',
+        currentItem: 'Staging selected categories…',
+        processedBytes: 0,
+        totalBytes: 0,
+        storedBytes: 0,
+        speedBytesPerSec: 0,
+        percent: 0,
+        done: false,
+      },
+    });
+
+    try {
+      const summary = await aeroBridge.startBackup(
+        {
+          categories: selectedCategories,
+          compressionLevel,
+          enableLosslessJxl,
+          outputFileName: safeName,
+        },
+        (event) => set({ jobProgress: event })
+      );
+      set({
+        isRunning: false,
+        lastArchive: summary,
+        jobProgress: {
+          jobId: summary.archiveId,
+          stage: 'complete',
+          currentItem: summary.fileName,
+          processedBytes: summary.totalOriginalBytes,
+          totalBytes: summary.totalOriginalBytes,
+          storedBytes: summary.totalStoredBytes,
+          speedBytesPerSec: 0,
+          percent: 100,
+          done: true,
+        },
+      });
+      toast.success('Backup archive created and verified.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Backup failed';
+      const cancelled = msg.toLowerCase().includes('cancel');
+      set({
+        isRunning: false,
+        errorMessage: cancelled ? null : msg,
+        jobProgress: get().jobProgress
+          ? {
+              ...(get().jobProgress as JobProgressEvent),
+              stage: cancelled ? 'cancelled' : 'error',
+              done: true,
+              error: cancelled ? undefined : msg,
+            }
+          : null,
+      });
+      if (cancelled) {
+        toast('Backup cancelled cleanly.');
+      } else {
+        toast.error(msg);
+      }
+    }
+  },
+
+  cancelActiveBackup: async () => {
+    const jobId = get().jobProgress?.jobId;
+    if (jobId && jobId !== 'pending') {
+      await aeroBridge.cancelJob(jobId).catch(() => undefined);
+    }
+    set({ isRunning: false });
+  },
+}));
