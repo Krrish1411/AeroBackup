@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 1 — Phase 08 Complete (Streaming `FastCDC` + `BLAKE3` Dedup Writer) — Ready for Phase 09
+- **Current Stage:** Wave 1 — Phase 09 Complete (Archive Inspector, Verifier & Safe Extractor) — Ready for Phase 10
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -22,8 +22,8 @@
 - [x] Phase 05: Rust Crate Scaffold (`rlib` + `cdylib`) & Typed `AeroError` (`commit: 676ea3c`)
 - [x] Phase 06: `.aerobackup` v1 Binary Format (`ABK1`/`1KBA`) & Zstd/Raw Codec Router (`commit: 22c2090`)
 - [x] Phase 07: Lossless JPEG -> JPEG XL (`libjxl`) Module with Byte-Exact `BLAKE3` Guard (`commit: 4cd0871`)
-- [x] Phase 08: Streaming `FastCDC` + `BLAKE3` Deduplicating Archive Writer (`commit: feat(phase-08)`)
-- [ ] Phase 09: Instant Footer-Seek Archive Inspector, Verifier & Single-File Extractor (`commit: TBD`)
+- [x] Phase 08: Streaming `FastCDC` + `BLAKE3` Deduplicating Archive Writer (`commit: 8915db4`)
+- [x] Phase 09: Instant Footer-Seek Archive Inspector, Verifier & Single-File Extractor (`commit: feat(phase-09)`)
 - [ ] Phase 10: Parallel Rust Storage Scanner, 3-Stage Duplicate Finder, JNI Bridge, Tests & Rust CI (`commit: TBD`)
 - **[ ] NEON REVIEWER CHECKPOINT #2 (Score: --/100)**
 
