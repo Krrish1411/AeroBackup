@@ -80,6 +80,12 @@ export const aeroBridge = {
       }).catch(() => ({ entriesJson: '[]' }));
       combined.push(...parseJsonArray(shizukuStaged.entriesJson));
     }
+    if (request.categories.includes('sms') && tier.shizukuGranted) {
+      const smsStaged = await ShizukuBridge.stageSmsHistory({ jobId }).catch(() => ({
+        entriesJson: '[]',
+      }));
+      combined.push(...parseJsonArray(smsStaged.entriesJson));
+    }
 
     const optionsJson = JSON.stringify({
       compression_level: request.compressionLevel,

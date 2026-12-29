@@ -12,7 +12,7 @@ export function PermissionsCard() {
 
   const allFilesGranted = Boolean(tierStatus?.allFilesGranted);
   const coreGranted = Boolean(
-    tierStatus?.smsGranted || tierStatus?.callsGranted || tierStatus?.contactsGranted
+    tierStatus?.callsGranted || tierStatus?.contactsGranted
   );
 
   const handleAllFiles = async () => {
@@ -33,7 +33,7 @@ export function PermissionsCard() {
     try {
       await aeroBridge.requestPermissions();
       await refreshTierStatus();
-      toast.success('Refreshed SMS, Call Logs & Contacts permissions.');
+      toast.success('Refreshed Call Logs & Contacts permissions.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Permission request failed');
     } finally {
@@ -63,7 +63,7 @@ export function PermissionsCard() {
           />
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="font-medium text-[var(--ink-primary)]">SMS, Calls &amp; Contacts</span>
+          <span className="font-medium text-[var(--ink-primary)]">Call Logs &amp; Contacts</span>
           <StatusBadge
             tone={coreGranted ? 'success' : 'neutral'}
             label={coreGranted ? 'Granted' : 'Optional'}
@@ -90,7 +90,7 @@ export function PermissionsCard() {
           className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98] disabled:opacity-50"
         >
           <ShieldCheck className="h-4 w-4" strokeWidth={2} />
-          <span>{coreGranted ? 'Refresh Core Access' : 'Grant SMS, Calls & Contacts'}</span>
+          <span>{coreGranted ? 'Refresh Core Access' : 'Grant Call Logs & Contacts'}</span>
         </button>
       </div>
     </section>

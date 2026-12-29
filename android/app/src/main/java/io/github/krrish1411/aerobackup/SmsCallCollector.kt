@@ -5,7 +5,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CallLog
-import android.provider.Telephony
 import android.util.JsonReader
 import android.util.JsonWriter
 import androidx.core.content.ContextCompat
@@ -16,53 +15,11 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 
 /**
- * Streaming ContentResolver collectors for SMS and Call Logs.
- * Uses Android `JsonWriter` / `JsonReader` to avoid OOM on 50,000+ message histories.
+ * Streaming ContentResolver collector for Call Logs.
+ * Uses Android `JsonWriter` / `JsonReader` to avoid OOM on large histories.
+ * Full SMS backup lives in `ShizukuSmsCollector` (Tier 2) for Play Protect compatibility.
  */
 object SmsCallCollector {
-
-    fun exportSmsToJson(context: Context, outFile: File): Int {
-        if (!hasPermission(context, Manifest.permission.READ_SMS)) return 0
-        val projection = arrayOf(
-            Telephony.Sms.ADDRESS,
-            Telephony.Sms.BODY,
-            Telephony.Sms.DATE,
-            Telephony.Sms.TYPE,
-            Telephony.Sms.READ,
-            Telephony.Sms.THREAD_ID
-        )
-        var count = 0
-        JsonWriter(OutputStreamWriter(FileOutputStream(outFile), Charsets.UTF_8)).use { writer ->
-            writer.beginArray()
-            context.contentResolver.query(
-                Telephony.Sms.CONTENT_URI,
-                projection,
-                null,
-                null,
-                "${Telephony.Sms.DATE} ASC"
-            )?.use { cursor ->
-                val addrIdx = cursor.getColumnIndex(Telephony.Sms.ADDRESS)
-                val bodyIdx = cursor.getColumnIndex(Telephony.Sms.BODY)
-                val dateIdx = cursor.getColumnIndex(Telephony.Sms.DATE)
-                val typeIdx = cursor.getColumnIndex(Telephony.Sms.TYPE)
-                val readIdx = cursor.getColumnIndex(Telephony.Sms.READ)
-                val threadIdx = cursor.getColumnIndex(Telephony.Sms.THREAD_ID)
-                while (cursor.moveToNext()) {
-                    writer.beginObject()
-                    writer.name("address").value(if (addrIdx >= 0) cursor.getString(addrIdx) ?: "" else "")
-                    writer.name("body").value(if (bodyIdx >= 0) cursor.getString(bodyIdx) ?: "" else "")
-                    writer.name("date").value(if (dateIdx >= 0) cursor.getLong(dateIdx) else 0L)
-                    writer.name("type").value(if (typeIdx >= 0) cursor.getInt(typeIdx) else 0)
-                    writer.name("read").value(if (readIdx >= 0) cursor.getInt(readIdx) else 1)
-                    writer.name("threadId").value(if (threadIdx >= 0) cursor.getLong(threadIdx) else 0L)
-                    writer.endObject()
-                    count += 1
-                }
-            }
-            writer.endArray()
-        }
-        return count
-    }
 
     fun exportCallLogsToJson(context: Context, outFile: File): Int {
         if (!hasPermission(context, Manifest.permission.READ_CALL_LOG)) return 0

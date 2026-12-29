@@ -36,7 +36,7 @@ export async function mergeTierStatus(
   return {
     tier1Granted: Boolean(tier.tier1Granted),
     allFilesGranted: Boolean(tier.allFilesGranted),
-    smsGranted: Boolean(tier.smsGranted),
+    smsGranted: shizuku.granted,
     callsGranted: Boolean(tier.callsGranted),
     contactsGranted: Boolean(tier.contactsGranted),
     shizukuInstalled: shizuku.installed,

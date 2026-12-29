@@ -33,7 +33,6 @@ import java.util.concurrent.Executors
 @CapacitorPlugin(
     name = "AndroidData",
     permissions = [
-        Permission(strings = [Manifest.permission.READ_SMS], alias = "sms"),
         Permission(
             strings = [Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG],
             alias = "calls"
@@ -63,16 +62,15 @@ class AndroidDataPlugin : Plugin() {
         } else {
             true
         }
-        val sms = granted(Manifest.permission.READ_SMS)
         val calls = granted(Manifest.permission.READ_CALL_LOG)
         val contacts = granted(Manifest.permission.READ_CONTACTS)
         val stat = StatFs(Environment.getExternalStorageDirectory().absolutePath)
         return JSObject().apply {
             put("allFilesGranted", allFiles)
-            put("smsGranted", sms)
+            put("smsGranted", false)
             put("callsGranted", calls)
             put("contactsGranted", contacts)
-            put("tier1Granted", allFiles && (sms || calls || contacts))
+            put("tier1Granted", allFiles && (calls || contacts))
             put("deviceModel", Build.MODEL ?: "Android")
             put("androidSdk", Build.VERSION.SDK_INT)
             put("totalCapacityBytes", stat.totalBytes)
@@ -127,16 +125,6 @@ class AndroidDataPlugin : Plugin() {
                 stageDir.mkdirs()
                 val entries = JSONArray()
 
-                if (requested.contains("sms")) {
-                    val out = File(stageDir, "sms_threads.json")
-                    if (SmsCallCollector.exportSmsToJson(context, out) > 0) {
-                        entries.put(JSONObject().apply {
-                            put("source_path", out.absolutePath)
-                            put("archive_path", "meta/sms_threads.json")
-                            put("category", "sms")
-                        })
-                    }
-                }
                 if (requested.contains("calls")) {
                     val out = File(stageDir, "call_logs.json")
                     if (SmsCallCollector.exportCallLogsToJson(context, out) > 0) {

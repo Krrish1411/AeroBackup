@@ -220,6 +220,52 @@ class ShizukuBridgePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun stageSmsHistory(call: PluginCall) {
+        if (!isGranted()) {
+            call.reject("Shizuku permission is not granted")
+            return
+        }
+        val jobId = call.getString("jobId") ?: "shizuku-sms-${System.currentTimeMillis()}"
+        if (!jobId.matches(SAFE_JOB_ID_REGEX)) {
+            call.reject("Invalid jobId")
+            return
+        }
+        ioExecutor.execute {
+            val baseCache = context.externalCacheDir ?: context.cacheDir
+            val stageDir = File(baseCache, "staging/$jobId").apply { mkdirs() }
+            val outFile = File(stageDir, "sms_threads.json")
+            val (code, output) = runShizukuShell(
+                arrayOf(
+                    "content",
+                    "query",
+                    "--uri",
+                    "content://sms",
+                    "--projection",
+                    "address:body:date:type:read:thread_id"
+                )
+            )
+            val entries = JSONArray()
+            val count = if (code == 0) {
+                ShizukuSmsCollector.parseContentQueryToJson(output, outFile)
+            } else {
+                0
+            }
+            if (count > 0) {
+                entries.put(JSONObject().apply {
+                    put("source_path", outFile.absolutePath)
+                    put("archive_path", "meta/sms_threads.json")
+                    put("category", "sms")
+                })
+            }
+            call.resolve(JSObject().apply {
+                put("jobId", jobId)
+                put("entriesJson", entries.toString())
+                put("count", count)
+            })
+        }
+    }
+
+    @PluginMethod
     fun batchInstallApksSilent(call: PluginCall) {
         if (!isGranted()) {
             call.reject("Shizuku permission is not granted")

@@ -72,6 +72,9 @@ export interface ShizukuBridgeNativePlugin {
   restoreAppDataFolders: (o: {
     extractedDir: string;
   }) => Promise<{ restoredBuckets: number }>;
+  stageSmsHistory: (o: {
+    jobId: string;
+  }) => Promise<{ jobId: string; entriesJson: string; count: number }>;
   batchInstallApksSilent: (o: {
     apkPaths: string[];
   }) => Promise<{ installed: number; failed: string[] }>;

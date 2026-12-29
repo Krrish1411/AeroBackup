@@ -43,7 +43,15 @@ interface CategoryDef {
 }
 
 const CATEGORIES: CategoryDef[] = [
-  { id: 'sms', label: 'SMS & MMS', desc: 'Message threads JSON', icon: MessageSquare },
+  {
+    id: 'sms',
+    label: 'SMS & MMS',
+    desc: 'Full SMS history (Play Protect safe)',
+    icon: MessageSquare,
+    badge: 'Shizuku Tier 2',
+    badgeTone: 'warn',
+    tier2: true,
+  },
   { id: 'calls', label: 'Call Logs', desc: 'Call history JSON', icon: Phone },
   { id: 'contacts', label: 'Contacts', desc: 'JSON + vCard 3.0', icon: Users },
   {

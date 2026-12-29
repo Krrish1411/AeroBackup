@@ -14,7 +14,6 @@ function defaultArchiveName(): string {
 }
 
 export const RESCUE_PRESET: BackupCategoryId[] = [
-  'sms',
   'calls',
   'contacts',
   'photos',
@@ -22,7 +21,6 @@ export const RESCUE_PRESET: BackupCategoryId[] = [
 ];
 
 export const ALL_TIER1_CATEGORIES: BackupCategoryId[] = [
-  'sms',
   'calls',
   'contacts',
   'photos',
