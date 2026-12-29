@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AeroCorePlugin.class);
         registerPlugin(AndroidDataPlugin.class);
         registerPlugin(ShizukuBridgePlugin.class);
+        registerPlugin(UsbLinkPlugin.class);
         // Capacitor 8 SystemBars handles edge-to-edge IME insets natively via CSS.
         // Do NOT attach a manual ViewCompat inset listener to android.R.id.content.
         super.onCreate(savedInstanceState);

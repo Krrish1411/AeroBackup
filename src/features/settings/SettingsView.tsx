@@ -1,18 +1,15 @@
 import { useState } from 'react';
 import * as Switch from '@radix-ui/react-switch';
 import { toast } from 'sonner';
-import { Check, ExternalLink, RefreshCw, ShieldCheck, Usb, Zap } from 'lucide-react';
+import { Check, ExternalLink, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
 import { SlidingTabs } from '../../components/ui/SlidingTabs';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { APP_NAME, APP_VERSION, GITHUB_REPO } from '../../lib/version';
 import { useAppStore } from '../../store/useAppStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import {
-  useThemeStore,
-  type AccentPreset,
-  type ThemeMode,
-} from '../../store/useThemeStore';
+import { useThemeStore, type AccentPreset, type ThemeMode } from '../../store/useThemeStore';
+import { UsbLinkCard } from './UsbLinkCard';
 
 const MODE_TABS = [
   { id: 'light', label: 'Light' },
@@ -185,15 +182,7 @@ export default function SettingsView() {
         </button>
       </section>
 
-      <section className="flex items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-        <Usb className="h-5 w-5 shrink-0 text-[var(--ink-secondary)]" strokeWidth={1.75} />
-        <div className="min-w-0">
-          <p className="text-sm font-semibold">PC USB ADB Link</p>
-          <p className="text-xs text-[var(--ink-secondary)]">
-            High-speed loopback transfer mode (127.0.0.1:47821 + PIN) arrives in Phase 24.
-          </p>
-        </div>
-      </section>
+      <UsbLinkCard />
 
       <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div className="flex items-center justify-between gap-3">

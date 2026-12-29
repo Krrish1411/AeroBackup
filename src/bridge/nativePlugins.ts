@@ -1,6 +1,6 @@
 import { registerPlugin } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
-import type { AccessTierStatus, JobProgressEvent } from './types';
+import type { AccessTierStatus, JobProgressEvent, UsbLinkStatus } from './types';
 
 export interface RawRes {
   data?: unknown;
@@ -67,7 +67,14 @@ export interface ShizukuBridgeNativePlugin {
   }) => Promise<{ installed: number; failed: string[] }>;
 }
 
+export interface UsbLinkNativePlugin {
+  startUsbLink: () => Promise<UsbLinkStatus>;
+  stopUsbLink: () => Promise<UsbLinkStatus>;
+  getUsbLinkStatus: () => Promise<UsbLinkStatus>;
+}
+
 export const AeroCore = registerPlugin<AeroCoreNativePlugin>('AeroCore');
 export const AndroidData = registerPlugin<AndroidDataNativePlugin>('AndroidData');
 export const ShizukuBridge =
   registerPlugin<ShizukuBridgeNativePlugin>('ShizukuBridge');
+export const UsbLink = registerPlugin<UsbLinkNativePlugin>('UsbLink');

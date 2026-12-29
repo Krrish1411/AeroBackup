@@ -13,7 +13,7 @@ import {
   mapNativeManifest,
   mapNativeScanResult,
 } from './nativeMappers';
-import { AeroCore, AndroidData, ShizukuBridge } from './nativePlugins';
+import { AeroCore, AndroidData, ShizukuBridge, UsbLink } from './nativePlugins';
 import type {
   AccessTierStatus,
   ArchiveManifest,
@@ -203,11 +203,13 @@ export const aeroBridge = {
   },
 
   startUsbLink(): Promise<UsbLinkStatus> {
-    return mockBridge.startUsbLink();
+    if (!isNativeAndroid()) return mockBridge.startUsbLink();
+    return UsbLink.startUsbLink();
   },
 
   stopUsbLink(): Promise<UsbLinkStatus> {
-    return mockBridge.stopUsbLink();
+    if (!isNativeAndroid()) return mockBridge.stopUsbLink();
+    return UsbLink.stopUsbLink();
   },
 
   async batchInstallApksSilent(
