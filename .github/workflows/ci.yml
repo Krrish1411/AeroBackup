@@ -45,3 +45,38 @@ jobs:
             echo "ERROR: Font budget exceeded (${TOTAL_BYTES} > 184320 bytes)"
             exit 1
           fi
+
+  rust-core:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: core/aerobackup-core
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core/aerobackup-core/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('core/aerobackup-core/Cargo.lock') }}
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run Rust tests
+        run: cargo test
+
+      - name: Check Android JNI feature compilation
+        run: cargo check --features android-jni
