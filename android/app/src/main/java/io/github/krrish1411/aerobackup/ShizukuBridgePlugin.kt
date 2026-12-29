@@ -271,27 +271,27 @@ class ShizukuBridgePlugin : Plugin() {
             call.reject("Shizuku permission is not granted")
             return
         }
-        val apkPaths = call.getArray("apkPaths") ?: JSArray()
+        val apkArr = call.getArray("apkPaths") ?: JSArray()
+        val rawPaths = (0 until apkArr.length()).mapNotNull {
+            apkArr.optString(it, "").takeIf { p -> p.isNotBlank() }
+        }
         ioExecutor.execute {
+            val bundles = SplitApkInstaller.groupApkFilesByBundle(rawPaths)
             var installed = 0
             val failed = JSArray()
-            val total = apkPaths.length()
-            for (i in 0 until total) {
-                val apkPath = apkPaths.optString(i, "")
-                if (apkPath.isBlank() || !File(apkPath).exists()) {
-                    failed.put(apkPath)
-                    continue
-                }
-                val (code, _) = runShizukuShell(arrayOf("pm", "install", "-r", apkPath))
-                if (code == 0) installed += 1 else failed.put(apkPath)
+            val total = bundles.size
+            for ((i, bundle) in bundles.withIndex()) {
+                val ok = ShizukuSplitInstaller.installBundleSilent(bundle, ::runShizukuShell)
+                if (ok) installed += 1 else failed.put(bundle.first().parent ?: bundle.first().name)
                 notifyListeners("shizukuProgress", JSObject().apply {
                     put("current", i + 1)
                     put("total", total)
-                    put("apkPath", apkPath)
+                    put("apkPath", bundle.first().absolutePath)
                 })
             }
             call.resolve(JSObject().apply {
                 put("installed", installed)
+                put("totalBundles", total)
                 put("failed", failed)
             })
         }

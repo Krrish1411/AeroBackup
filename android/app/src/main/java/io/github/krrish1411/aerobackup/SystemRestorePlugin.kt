@@ -180,4 +180,51 @@ class SystemRestorePlugin : Plugin() {
             })
         }
     }
+
+    @PluginMethod
+    fun installApkBundles(call: PluginCall) {
+        val apkArr = call.getArray("apkPaths") ?: JSArray()
+        val rawPaths = (0 until apkArr.length()).mapNotNull {
+            apkArr.optString(it, "").takeIf { p -> p.isNotBlank() }
+        }
+        ioExecutor.execute {
+            val bundles = SplitApkInstaller.groupApkFilesByBundle(rawPaths)
+            var launched = 0
+            for (bundle in bundles) {
+                if (SplitApkInstaller.installBundleWithSession(context, bundle)) {
+                    launched += 1
+                }
+            }
+            call.resolve(JSObject().apply {
+                put("launched", launched)
+                put("totalBundles", bundles.size)
+            })
+        }
+    }
+
+    @PluginMethod
+    fun cleanupRestoreStaging(call: PluginCall) {
+        val stagingPath = call.getString("stagingDir") ?: ""
+        if (stagingPath.isBlank()) {
+            call.resolve(JSObject().put("cleaned", false))
+            return
+        }
+        ioExecutor.execute {
+            val stagingDir = File(stagingPath)
+            val canonical = try {
+                stagingDir.canonicalPath
+            } catch (_: Exception) {
+                ""
+            }
+            val cacheRoot = context.cacheDir.canonicalPath + File.separator
+            val restoreStageRoot = File(AeroCorePlugin.DEFAULT_ARCHIVE_DIR, ".restore_staging").canonicalPath
+            val safe = canonical.startsWith(cacheRoot) ||
+                canonical == restoreStageRoot ||
+                canonical.startsWith(restoreStageRoot + File.separator)
+            if (safe && stagingDir.exists()) {
+                stagingDir.deleteRecursively()
+            }
+            call.resolve(JSObject().put("cleaned", safe))
+        }
+    }
 }
