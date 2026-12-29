@@ -60,14 +60,34 @@ h1{font-size:20px;margin:0 0 6px}h2{font-size:15px;margin:0 0 12px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #e2e8f0}
 .row:first-of-type{border-top:0}
 .btn{display:inline-block;background:#0d9488;color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:9px 14px;border-radius:10px;border:0;cursor:pointer}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.chip{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer}
 .status{font-size:13px;color:#0f766e;margin-top:10px}
 </style></head><body><div class="wrap">
 <div class="card"><h1>AeroBackup USB Link</h1><div class="meta">Localhost ADB transfer &middot; Zero internet</div></div>
+<div class="card"><h2>Direct-to-PC Live Backup (0 MB Phone Space)</h2>
+<div class="meta">Streams selected folders straight over USB into a .zip on your PC without saving a copy on your phone.</div>
+<div class="cats" id="cats">
+<label class="chip"><input type="checkbox" value="photos" checked>Photos</label>
+<label class="chip"><input type="checkbox" value="videos" checked>Videos</label>
+<label class="chip"><input type="checkbox" value="docs" checked>Documents</label>
+<label class="chip"><input type="checkbox" value="downloads" checked>Downloads</label>
+<label class="chip"><input type="checkbox" value="calls" checked>Call Logs</label>
+<label class="chip"><input type="checkbox" value="contacts" checked>Contacts</label>
+<label class="chip"><input type="checkbox" value="apks" checked>APKs</label>
+</div>
+<button class="btn" id="streamBtn">Stream Backup Directly to PC (.zip)</button>
+<div class="status" id="streamStatus"></div></div>
 <div class="card"><h2>Archives on Phone (${files.size})</h2>$rows</div>
 <div class="card"><h2>Upload Archive to Phone</h2>
 <input id="f" type="file" accept=".aerobackup,*/*">
 <button class="btn" id="u">Upload</button><div class="status" id="s"></div></div>
 </div><script>
+document.getElementById('streamBtn').onclick=function(){
+const boxes=Array.from(document.querySelectorAll('#cats input:checked')).map(b=>b.value);
+const st=document.getElementById('streamStatus');
+if(!boxes.length){st.textContent='Select at least one category first.';return;}
+st.textContent='Streaming .zip download directly to your PC Downloads folder...';
+window.location.href='/api/stream-backup?pin=$encodedPin&categories='+encodeURIComponent(boxes.join(','));};
 document.getElementById('u').onclick=async function(){
 const inp=document.getElementById('f'),st=document.getElementById('s'),file=inp.files&&inp.files[0];
 if(!file){st.textContent='Choose a .aerobackup file first.';return;}

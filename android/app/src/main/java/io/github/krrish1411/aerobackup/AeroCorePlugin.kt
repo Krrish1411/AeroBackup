@@ -83,7 +83,8 @@ class AeroCorePlugin : Plugin() {
 
     private fun ensureLoaded(call: PluginCall): Boolean {
         if (!AeroCoreNative.isLoaded) {
-            call.reject("libaerobackup_core.so is not loaded on this device")
+            val detail = AeroCoreNative.loadError ?: "unknown native load error"
+            call.reject("Native engine unavailable: $detail")
             return false
         }
         return true

@@ -13,12 +13,23 @@ object AeroCoreNative {
     var isLoaded: Boolean = false
         private set
 
+    @Volatile
+    var loadError: String? = null
+        private set
+
     init {
+        try {
+            System.loadLibrary("c++_shared")
+        } catch (_: UnsatisfiedLinkError) {
+            // Static STL fallback when built without vendored C++ libs.
+        }
         isLoaded = try {
             System.loadLibrary("aerobackup_core")
+            loadError = null
             true
         } catch (err: UnsatisfiedLinkError) {
-            Log.w(TAG, "libaerobackup_core.so unavailable in this environment: ${err.message}")
+            loadError = "${err.message ?: "UnsatisfiedLinkError"} (ABIs: ${android.os.Build.SUPPORTED_ABIS.joinToString()})"
+            Log.w(TAG, "libaerobackup_core.so failed to load: $loadError")
             false
         }
     }

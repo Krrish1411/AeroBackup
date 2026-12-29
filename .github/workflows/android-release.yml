@@ -78,6 +78,10 @@ jobs:
             FEATURES="android-jni,jxl-vendored"
           fi
           cargo ndk --platform 24 -t arm64-v8a -t armeabi-v7a -o ../../android/app/src/main/jniLibs build --release --features "$FEATURES"
+          SYSROOT="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib"
+          cp "$SYSROOT/aarch64-linux-android/libc++_shared.so" ../../android/app/src/main/jniLibs/arm64-v8a/
+          cp "$SYSROOT/arm-linux-androideabi/libc++_shared.so" ../../android/app/src/main/jniLibs/armeabi-v7a/
+          ls -lh ../../android/app/src/main/jniLibs/arm64-v8a/ ../../android/app/src/main/jniLibs/armeabi-v7a/
 
       - name: Install npm dependencies and run web gates
         run: |
@@ -120,6 +124,15 @@ jobs:
             cp app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk ../AeroBackup-armeabi-v7a.apk
             cp app/build/outputs/apk/debug/app-universal-debug.apk ../AeroBackup-universal.apk
           fi
+
+      - name: Verify native .so libraries are packaged in APKs
+        run: |
+          unzip -l AeroBackup-arm64-v8a.apk | grep -q "lib/arm64-v8a/libaerobackup_core.so"
+          unzip -l AeroBackup-arm64-v8a.apk | grep -q "lib/arm64-v8a/libc++_shared.so"
+          unzip -l AeroBackup-armeabi-v7a.apk | grep -q "lib/armeabi-v7a/libaerobackup_core.so"
+          unzip -l AeroBackup-armeabi-v7a.apk | grep -q "lib/armeabi-v7a/libc++_shared.so"
+          unzip -l AeroBackup-universal.apk | grep -q "lib/arm64-v8a/libaerobackup_core.so"
+          echo "Verified: libaerobackup_core.so and libc++_shared.so present in all 3 APKs."
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4

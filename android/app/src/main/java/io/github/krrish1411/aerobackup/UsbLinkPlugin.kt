@@ -149,6 +149,10 @@ class UsbLinkPlugin : Plugin() {
             when {
                 method == "GET" && (path == "/" || path == "/index.html") ->
                     handleHtmlIndex(output, sessionPin)
+                method == "GET" && path == "/api/stream-backup" -> {
+                    sock.soTimeout = 300_000
+                    handleStreamBackup(output, query)
+                }
                 method == "GET" && path == "/api/archives" -> handleList(output)
                 method == "GET" && path.startsWith("/api/download/") ->
                     handleDownload(output, path.removePrefix("/api/download/"))
@@ -161,6 +165,20 @@ class UsbLinkPlugin : Plugin() {
 
     private fun handleHtmlIndex(output: BufferedOutputStream, pin: String) {
         UsbLinkHtmlPage.send(output, archiveDir(), pin)
+    }
+
+    private fun handleStreamBackup(output: BufferedOutputStream, query: String) {
+        val rawCats = query.split("&")
+            .firstOrNull { it.startsWith("categories=") }
+            ?.substringAfter("categories=")
+            ?: ""
+        val decodedCats = URLDecoder.decode(rawCats, "UTF-8")
+        activeTransfers.incrementAndGet()
+        try {
+            UsbLinkStreamBackup.streamBackupZip(context, output, decodedCats)
+        } finally {
+            activeTransfers.decrementAndGet()
+        }
     }
 
     private fun handleList(output: BufferedOutputStream) {
