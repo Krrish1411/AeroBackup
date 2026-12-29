@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 1 Hardened (Checkpoint #2 Fixes Complete) — Ready for Neon Checkpoint #2 Re-Audit
+- **Current Stage:** Wave 2 Started — Phase 11 Complete (Capacitor 8 Android Shell + R8) — Ready for Phase 12
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -24,11 +24,11 @@
 - [x] Phase 07: Lossless JPEG -> JPEG XL (`libjxl`) Module with Byte-Exact `BLAKE3` Guard (`commit: 4cd0871`)
 - [x] Phase 08: Streaming `FastCDC` + `BLAKE3` Deduplicating Archive Writer (`commit: 8915db4`)
 - [x] Phase 09: Instant Footer-Seek Archive Inspector, Verifier & Single-File Extractor (`commit: 8d2f41a`)
-- [x] Phase 10: Parallel Rust Storage Scanner, 3-Stage Duplicate Finder, JNI Bridge, Tests & Rust CI (`commit: e372f0c`, hardened in `fix(wave-1)`)
+- [x] Phase 10: Parallel Rust Storage Scanner, 3-Stage Duplicate Finder, JNI Bridge, Tests & Rust CI (`commit: e372f0c`, hardened: `8f55358`)
 - **[ ] NEON REVIEWER CHECKPOINT #2 (Score: --/100)**
 
 ### Wave 2: Android Capacitor 8, Kotlin Plugins, Shizuku & Release CI
-- [ ] Phase 11: Capacitor 8 Android Shell, Clean `MainActivity.java`, Manifest, R8 & Keep Rules (`commit: TBD`)
+- [x] Phase 11: Capacitor 8 Android Shell, Clean `MainActivity.java`, Manifest, R8 & Keep Rules (`commit: feat(phase-11)`)
 - [ ] Phase 12: Kotlin JNI Bridge (`AeroCoreNative`), Foreground Service & `AeroCorePlugin` (`commit: TBD`)
 - [ ] Phase 13: Tier 1 Android Data Collectors (SMS, Call Logs, Contacts, APKs, App Blueprints) (`commit: TBD`)
 - [ ] Phase 14: Tier 2 Shizuku Bridge (`Android/data`, `Android/obb`, Silent Batch APK Install) (`commit: TBD`)
