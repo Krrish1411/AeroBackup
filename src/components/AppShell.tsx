@@ -11,6 +11,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { isNativeAndroid, setNativeStatusBarStyle } from '../bridge/aeroBridge';
+import { useKeyboardInset } from '../lib/useKeyboardInset';
 import { APP_NAME } from '../lib/version';
 import { useAppStore, type AppTab } from '../store/useAppStore';
 import { useThemeStore } from '../store/useThemeStore';
@@ -39,6 +40,7 @@ export function AppShell({ children }: AppShellProps) {
 
   const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
   const setMode = useThemeStore((s) => s.setMode);
+  const { keyboardOpen } = useKeyboardInset();
 
   useEffect(() => {
     void refreshTierStatus();
@@ -148,15 +150,21 @@ export function AppShell({ children }: AppShellProps) {
           className="mx-auto w-full max-w-4xl flex-1 px-4 py-4 md:px-6 md:py-6"
           style={
             onboardingDone
-              ? { paddingBottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }
-              : undefined
+              ? {
+                  paddingBottom: keyboardOpen
+                    ? 'calc(var(--keyboard-height, 0px) + 1.5rem)'
+                    : 'calc(5.5rem + env(safe-area-inset-bottom))',
+                }
+              : keyboardOpen
+                ? { paddingBottom: 'calc(var(--keyboard-height, 0px) + 1.5rem)' }
+                : undefined
           }
         >
           {children}
         </main>
 
         {/* Mobile bottom navigation bar */}
-        {onboardingDone ? (
+        {onboardingDone && !keyboardOpen ? (
           <nav
             aria-label="Mobile navigation"
             className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm md:hidden"
