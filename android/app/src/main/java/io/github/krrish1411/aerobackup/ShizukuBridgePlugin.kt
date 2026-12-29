@@ -58,10 +58,20 @@ class ShizukuBridgePlugin : Plugin() {
             )
             method.isAccessible = true
             val process = method.invoke(null, command, null, null) as Process
+            val errBuf = StringBuilder()
+            val errThread = Thread {
+                try {
+                    errBuf.append(process.errorStream.bufferedReader().readText())
+                } catch (_: Throwable) {
+                }
+            }.apply {
+                isDaemon = true
+                start()
+            }
             val output = process.inputStream.bufferedReader().readText()
-            val err = process.errorStream.bufferedReader().readText()
+            errThread.join(5000)
             val code = process.waitFor()
-            Pair(code, (output + err).trim())
+            Pair(code, (output + errBuf.toString()).trim())
         } catch (err: Throwable) {
             Pair(-1, err.message ?: "Shizuku execution failed")
         }
@@ -118,6 +128,10 @@ class ShizukuBridgePlugin : Plugin() {
             return
         }
         val jobId = call.getString("jobId") ?: "shizuku-${System.currentTimeMillis()}"
+        if (!jobId.matches(SAFE_JOB_ID_REGEX)) {
+            call.reject("Invalid jobId")
+            return
+        }
         val packagesArr = call.getArray("packages") ?: JSArray()
         val packages = ArrayList<String>()
         for (i in 0 until packagesArr.length()) {
@@ -126,7 +140,8 @@ class ShizukuBridgePlugin : Plugin() {
         }
 
         ioExecutor.execute {
-            val stageRoot = File(context.cacheDir, "staging/$jobId/app_data")
+            val baseCache = context.externalCacheDir ?: context.cacheDir
+            val stageRoot = File(baseCache, "staging/$jobId/app_data")
             stageRoot.mkdirs()
             val entries = JSONArray()
             var skipped = 0
@@ -136,7 +151,9 @@ class ShizukuBridgePlugin : Plugin() {
                     val src = "/storage/emulated/0/Android/$sub/$pkg"
                     val dest = File(stageRoot, "$sub/$pkg")
                     dest.parentFile?.mkdirs()
-                    val (code, _) = runShizukuShell(arrayOf("sh", "-c", "[ -d '$src' ] && cp -r '$src' '${dest.absolutePath}'"))
+                    val (code, _) = runShizukuShell(
+                        arrayOf("sh", "-c", """[ -d "$1" ] && cp -r "$1" "$2"""", "_", src, dest.absolutePath)
+                    )
                     if (code == 0 && dest.exists()) {
                         dest.walkTopDown().filter { it.isFile }.forEach { f ->
                             val rel = f.relativeTo(stageRoot).path
@@ -221,5 +238,6 @@ class ShizukuBridgePlugin : Plugin() {
     companion object {
         private const val REQ_SHIZUKU_CODE = 4210
         private val SAFE_PKG_REGEX = Regex("^[a-zA-Z0-9._-]+$")
+        private val SAFE_JOB_ID_REGEX = Regex("^[a-zA-Z0-9._-]{1,80}$")
     }
 }

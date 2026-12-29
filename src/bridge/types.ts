@@ -7,6 +7,9 @@ export interface AccessTierStatus {
   shizukuInstalled: boolean;
   shizukuGranted: boolean;
   activeTier: 1 | 2;
+  deviceModel?: string;
+  androidSdk?: number;
+  totalCapacityBytes?: number;
 }
 
 export type BackupCategoryId =

@@ -47,15 +47,38 @@ class AeroCorePlugin : Plugin() {
         }
     }
 
-    private fun emitProgress(jobId: String, stage: String, currentItem: String, percent: Int, done: Boolean) {
+    private fun emitProgress(
+        jobId: String,
+        stage: String,
+        currentItem: String,
+        percent: Int,
+        done: Boolean,
+        error: String? = null
+    ) {
         val payload = JSObject().apply {
             put("jobId", jobId)
             put("stage", stage)
             put("currentItem", currentItem)
             put("percent", percent.coerceIn(0, 100))
             put("done", done)
+            if (!error.isNullOrBlank()) put("error", error)
         }
         notifyListeners("jobProgress", payload)
+    }
+
+    private fun emitFinalProgress(jobId: String, item: String, rawJson: String) {
+        try {
+            val obj = JSONObject(rawJson)
+            if (obj.optBoolean("ok", false)) {
+                emitProgress(jobId, "complete", item, 100, true)
+            } else if (obj.optInt("code", -1) == -9) {
+                emitProgress(jobId, "cancelled", item, 0, true)
+            } else {
+                emitProgress(jobId, "error", item, 0, true, obj.optString("error", "Native engine error"))
+            }
+        } catch (_: Exception) {
+            emitProgress(jobId, "error", item, 0, true, "Invalid native response")
+        }
     }
 
     private fun ensureLoaded(call: PluginCall): Boolean {
@@ -111,7 +134,7 @@ class AeroCorePlugin : Plugin() {
         emitProgress(jobId, "packing", fileName, 1, false)
         AeroBackupService.enqueueJob(context, jobId, "Creating AeroBackup archive") {
             val raw = AeroCoreNative.nativeCreateArchive(jobId, entriesJson, outputPath, optionsJson)
-            emitProgress(jobId, "complete", fileName, 100, true)
+            emitFinalProgress(jobId, fileName, raw)
             resolveNativeOrReject(call, raw)
         }
     }
@@ -141,7 +164,7 @@ class AeroCorePlugin : Plugin() {
         emitProgress(jobId, "verifying", path, 1, false)
         AeroBackupService.enqueueJob(context, jobId, "Verifying archive integrity") {
             val raw = AeroCoreNative.nativeVerifyArchive(jobId, path)
-            emitProgress(jobId, "complete", path, 100, true)
+            emitFinalProgress(jobId, path, raw)
             resolveNativeOrReject(call, raw)
         }
     }
@@ -160,7 +183,7 @@ class AeroCorePlugin : Plugin() {
         emitProgress(jobId, "extracting", destDir, 1, false)
         AeroBackupService.enqueueJob(context, jobId, "Restoring files from archive") {
             val raw = AeroCoreNative.nativeExtractEntries(jobId, path, selectedJson, destDir)
-            emitProgress(jobId, "complete", destDir, 100, true)
+            emitFinalProgress(jobId, destDir, raw)
             resolveNativeOrReject(call, raw)
         }
     }
@@ -197,10 +220,20 @@ class AeroCorePlugin : Plugin() {
             var purgedCount = 0
             var reclaimedBytes = 0L
             val failed = JSArray()
+            val safeRoot = File("/storage/emulated/0").canonicalPath + File.separator
             for (i in 0 until paths.length()) {
                 val p = paths.optString(i, "")
                 if (p.isBlank()) continue
                 val f = File(p)
+                val canonical = try {
+                    f.canonicalPath
+                } catch (_: Exception) {
+                    ""
+                }
+                if (!canonical.startsWith(safeRoot) || canonical.endsWith(".aerobackup", ignoreCase = true)) {
+                    failed.put(p)
+                    continue
+                }
                 val len = if (f.exists()) f.length() else 0L
                 if (f.exists() && f.delete()) {
                     purgedCount += 1

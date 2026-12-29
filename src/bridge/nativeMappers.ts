@@ -1,0 +1,144 @@
+import { APP_VERSION } from '../lib/version';
+import type {
+  ArchiveManifest,
+  CategoryBreakdown,
+  DuplicateGroup,
+  FileItem,
+  ManifestCategoryId,
+  ManifestEntry,
+  StorageScanResult,
+} from './types';
+
+type RawObj = Record<string, unknown>;
+
+function str(obj: RawObj, snake: string, camel?: string, fallback = ''): string {
+  const val = obj[snake] ?? (camel ? obj[camel] : undefined);
+  return typeof val === 'string' ? val : fallback;
+}
+
+function num(obj: RawObj, snake: string, camel?: string, fallback = 0): number {
+  const val = obj[snake] ?? (camel ? obj[camel] : undefined);
+  return typeof val === 'number' && Number.isFinite(val) ? val : fallback;
+}
+
+function arr(obj: RawObj, snake: string, camel?: string): unknown[] {
+  const val = obj[snake] ?? (camel ? obj[camel] : undefined);
+  return Array.isArray(val) ? val : [];
+}
+
+function mapManifestEntry(raw: unknown): ManifestEntry {
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as RawObj;
+  const chunkHashes = arr(obj, 'chunk_hashes_hex', 'chunkHashesHex').filter(
+    (v): v is string => typeof v === 'string'
+  );
+  return {
+    archivePath: str(obj, 'archive_path', 'archivePath'),
+    category: (str(obj, 'category', 'category', 'other') || 'other') as ManifestCategoryId,
+    originalSize: num(obj, 'original_size', 'originalSize'),
+    mtimeMs: num(obj, 'mtime_ms', 'mtimeMs'),
+    fileBlake3Hex: str(obj, 'file_blake3_hex', 'fileBlake3Hex'),
+    chunkHashesHex: chunkHashes,
+  };
+}
+
+export function mapNativeManifest(raw: RawObj): ArchiveManifest {
+  const tierRaw = num(raw, 'tier_used', 'tierUsed', 1);
+  return {
+    archiveId: str(raw, 'archive_id', 'archiveId'),
+    createdUnixMs: num(raw, 'created_unix_ms', 'createdUnixMs'),
+    appVersion: str(raw, 'app_version', 'appVersion', APP_VERSION),
+    deviceModel: str(raw, 'device_model', 'deviceModel', 'Android Device'),
+    androidSdk: num(raw, 'android_sdk', 'androidSdk', 35),
+    tierUsed: tierRaw === 2 ? 2 : 1,
+    totalOriginalBytes: num(raw, 'total_original_bytes', 'totalOriginalBytes'),
+    totalStoredBytes: num(raw, 'total_stored_bytes', 'totalStoredBytes'),
+    dedupSavedBytes: num(raw, 'dedup_saved_bytes', 'dedupSavedBytes'),
+    jxlSavedBytes: num(raw, 'jxl_saved_bytes', 'jxlSavedBytes'),
+    entryCount: num(raw, 'entry_count', 'entryCount'),
+    entries: arr(raw, 'entries').map(mapManifestEntry),
+  };
+}
+
+function mapFileItem(raw: unknown): FileItem {
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as RawObj;
+  return {
+    path: str(obj, 'path'),
+    name: str(obj, 'name'),
+    sizeBytes: num(obj, 'size_bytes', 'sizeBytes'),
+    mtimeMs: num(obj, 'mtime_ms', 'mtimeMs'),
+    category: str(obj, 'category', 'category', 'Other'),
+  };
+}
+
+function mapCategory(raw: unknown): CategoryBreakdown {
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as RawObj;
+  return {
+    category: str(obj, 'category', 'category', 'Other'),
+    bytes: num(obj, 'bytes'),
+    fileCount: num(obj, 'file_count', 'fileCount'),
+  };
+}
+
+export function mapNativeScanResult(
+  raw: RawObj,
+  totalCapacityBytes: number
+): StorageScanResult {
+  const oldApks = arr(raw, 'old_apks', 'oldApks').map(mapFileItem);
+  const largestFiles = arr(raw, 'largest_files', 'largestFiles').map(mapFileItem);
+  const messaging = (
+    raw.messaging && typeof raw.messaging === 'object' ? raw.messaging : {}
+  ) as RawObj;
+
+  const sentBytes = num(messaging, 'sent_bytes', 'sentBytes');
+  const receivedBytes = num(messaging, 'received_bytes', 'receivedBytes');
+  const voiceDocsBytes = num(messaging, 'voice_docs_bytes', 'voiceDocsBytes');
+  const cacheStatusesBytes = num(
+    messaging,
+    'cache_statuses_bytes',
+    'cacheStatusesBytes'
+  );
+  const apkBytes = oldApks.reduce((sum, item) => sum + item.sizeBytes, 0);
+
+  return {
+    totalUsedBytes: num(raw, 'total_used_bytes', 'totalUsedBytes'),
+    totalCapacityBytes: Math.max(0, totalCapacityBytes),
+    reclaimableBytes: num(
+      raw,
+      'reclaimable_bytes',
+      'reclaimableBytes',
+      apkBytes + cacheStatusesBytes
+    ),
+    categories: arr(raw, 'categories').map(mapCategory),
+    largestFiles,
+    oldApks,
+    emptyFolders: arr(raw, 'empty_folders', 'emptyFolders').filter(
+      (v): v is string => typeof v === 'string'
+    ),
+    whatsappSentBytes: num(raw, 'whatsapp_sent_bytes', 'whatsappSentBytes', sentBytes),
+    whatsappReceivedBytes: num(
+      raw,
+      'whatsapp_received_bytes',
+      'whatsappReceivedBytes',
+      receivedBytes
+    ),
+    telegramBytes: num(
+      raw,
+      'telegram_bytes',
+      'telegramBytes',
+      voiceDocsBytes + cacheStatusesBytes
+    ),
+    scannedAtMs: num(raw, 'scanned_at_ms', 'scannedAtMs', Date.now()),
+  };
+}
+
+export function mapNativeDuplicateGroups(raw: unknown[]): DuplicateGroup[] {
+  return raw.map((item) => {
+    const obj = (item && typeof item === 'object' ? item : {}) as RawObj;
+    return {
+      hashHex: str(obj, 'hash_hex', 'hashHex'),
+      sizeBytes: num(obj, 'size_bytes', 'sizeBytes'),
+      reclaimableBytes: num(obj, 'reclaimable_bytes', 'reclaimableBytes'),
+      paths: arr(obj, 'paths').filter((v): v is string => typeof v === 'string'),
+    };
+  });
+}

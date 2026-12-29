@@ -140,7 +140,10 @@ export const mockBridge = {
     const items = request.categories.length
       ? request.categories.map((cat) => `Packing ${cat}...`)
       : ['Packing selected files...'];
-    await simulateTicks(jobId, totalBytes, 'packing', items, onProgress);
+    const result = await simulateTicks(jobId, totalBytes, 'packing', items, onProgress);
+    if (result.stage === 'cancelled') {
+      throw new Error('Job cancelled');
+    }
     const fileName = request.outputFileName || 'AeroBackup-Preview.aerobackup';
     return {
       archiveId: jobId,
@@ -199,13 +202,16 @@ export const mockBridge = {
     _targetDir: string,
     onProgress?: ProgressCallback
   ): Promise<number> {
-    await simulateTicks(
+    const result = await simulateTicks(
       `mock-extract-${Date.now()}`,
       Math.max(1, entryPaths.length) * Math.round(4 * MB),
       'extracting',
       entryPaths.length ? entryPaths : ['Restoring archive entries...'],
       onProgress
     );
+    if (result.stage === 'cancelled') {
+      throw new Error('Job cancelled');
+    }
     return entryPaths.length;
   },
 
@@ -222,13 +228,16 @@ export const mockBridge = {
     archivePath: string,
     onProgress?: ProgressCallback
   ): Promise<VerifyPurgeResult> {
-    await simulateTicks(
+    const result = await simulateTicks(
       `mock-purge-${Date.now()}`,
       Math.max(1, paths.length) * Math.round(24 * MB),
       'purging',
       ['Verifying archive checksum...', 'Removing verified originals...'],
       onProgress
     );
+    if (result.stage === 'cancelled') {
+      throw new Error('Job cancelled');
+    }
     return {
       archivePath,
       archiveVerified: true,

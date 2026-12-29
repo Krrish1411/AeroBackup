@@ -23,9 +23,9 @@ object AeroCoreNative {
         }
     }
 
-    interface ProgressCallback {
-        fun onProgress(jsonPayload: String)
-    }
+    // Note: live mid-job JNI progress callbacks are scheduled as a Phase 18 follow-up
+    // once Backup Wizard consumes granular byte-level ticks; final completion/cancel/error
+    // events are emitted by AeroCorePlugin.emitFinalProgress.
 
     @JvmStatic
     external fun nativeEngineVersion(): String

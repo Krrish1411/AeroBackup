@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 2 Complete (Phases 11–15 Android Shell, Shizuku & Release CI) — Ready for Neon Reviewer Checkpoint #3 before Wave 3
+- **Current Stage:** Wave 2 Hardened (Checkpoint #3 Fixes + CP#2 Polish Complete) — Ready for Neon Checkpoint #3 Re-Audit
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -25,14 +25,14 @@
 - [x] Phase 08: Streaming `FastCDC` + `BLAKE3` Deduplicating Archive Writer (`commit: 8915db4`)
 - [x] Phase 09: Instant Footer-Seek Archive Inspector, Verifier & Single-File Extractor (`commit: 8d2f41a`)
 - [x] Phase 10: Parallel Rust Storage Scanner, 3-Stage Duplicate Finder, JNI Bridge, Tests & Rust CI (`commit: e372f0c`, hardened: `8f55358`)
-- **[ ] NEON REVIEWER CHECKPOINT #2 (Score: --/100)**
+- **[x] NEON REVIEWER CHECKPOINT #2 (Score: 97/100 — GO)**
 
 ### Wave 2: Android Capacitor 8, Kotlin Plugins, Shizuku & Release CI
 - [x] Phase 11: Capacitor 8 Android Shell, Clean `MainActivity.java`, Manifest, R8 & Keep Rules (`commit: d1ab841`)
 - [x] Phase 12: Kotlin JNI Bridge (`AeroCoreNative`), Foreground Service & `AeroCorePlugin` (`commit: 464d368`)
 - [x] Phase 13: Tier 1 Android Data Collectors (SMS, Call Logs, Contacts, APKs, App Blueprints) (`commit: 3f0a267`)
 - [x] Phase 14: Tier 2 Shizuku Bridge (`Android/data`, `Android/obb`, Silent Batch APK Install) (`commit: d5ee881`)
-- [x] Phase 15: Live Capacitor Bridge Wiring & `android-release.yml` (`cargo-ndk` + `libjxl` Signed APK) (`commit: feat(phase-15)`)
+- [x] Phase 15: Live Capacitor Bridge Wiring & `android-release.yml` (`cargo-ndk` + `libjxl` Signed APK) (`commit: d7e2187`, hardened in `fix(wave-2)`)
 - **[ ] NEON REVIEWER CHECKPOINT #3 (Score: --/100)**
 
 ### Wave 3: Core Android UI (Shell, Onboarding, Backup & Restore)

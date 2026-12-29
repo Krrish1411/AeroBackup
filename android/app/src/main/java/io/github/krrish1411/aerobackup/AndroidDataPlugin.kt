@@ -68,6 +68,8 @@ class AndroidDataPlugin : Plugin() {
             put("callsGranted", calls)
             put("contactsGranted", contacts)
             put("tier1Granted", allFiles && (sms || calls || contacts))
+            put("deviceModel", Build.MODEL ?: "Android")
+            put("androidSdk", Build.VERSION.SDK_INT)
             put("totalCapacityBytes", stat.totalBytes)
             put("freeBytes", stat.availableBytes)
             put("usedBytes", stat.totalBytes - stat.availableBytes)
@@ -104,6 +106,10 @@ class AndroidDataPlugin : Plugin() {
     @PluginMethod
     fun stageTier1Categories(call: PluginCall) {
         val jobId = call.getString("jobId") ?: "stage-${System.currentTimeMillis()}"
+        if (!jobId.matches(SAFE_JOB_ID_REGEX)) {
+            call.reject("Invalid jobId")
+            return
+        }
         val categories = call.getArray("categories") ?: JSArray()
         val requested = HashSet<String>()
         for (i in 0 until categories.length()) {
@@ -163,6 +169,11 @@ class AndroidDataPlugin : Plugin() {
                         entries.put(apkEntries.getJSONObject(i))
                     }
                 }
+                for (mediaCat in listOf("photos", "videos", "docs", "downloads")) {
+                    if (requested.contains(mediaCat)) {
+                        StorageCategoryCollector.collectCategoryFiles(mediaCat, entries)
+                    }
+                }
 
                 call.resolve(JSObject().apply {
                     put("jobId", jobId)
@@ -179,7 +190,15 @@ class AndroidDataPlugin : Plugin() {
     fun cleanupStaging(call: PluginCall) {
         val jobId = call.getString("jobId") ?: ""
         if (jobId.isNotBlank()) {
-            File(context.cacheDir, "staging/$jobId").deleteRecursively()
+            if (!jobId.matches(SAFE_JOB_ID_REGEX)) {
+                call.reject("Invalid jobId")
+                return
+            }
+            val stagingBase = File(context.cacheDir, "staging")
+            val target = File(stagingBase, jobId)
+            if (target.canonicalPath.startsWith(stagingBase.canonicalPath + File.separator)) {
+                target.deleteRecursively()
+            }
         }
         call.resolve(JSObject().put("cleaned", true))
     }
@@ -189,5 +208,9 @@ class AndroidDataPlugin : Plugin() {
         val apkPath = call.getString("apkPath") ?: ""
         val ok = ContactsApkCollector.promptInstallApk(context, File(apkPath))
         call.resolve(JSObject().put("launched", ok))
+    }
+
+    companion object {
+        private val SAFE_JOB_ID_REGEX = Regex("^[a-zA-Z0-9._-]{1,80}$")
     }
 }

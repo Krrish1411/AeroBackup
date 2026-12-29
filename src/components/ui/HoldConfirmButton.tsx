@@ -83,12 +83,14 @@ export function HoldConfirmButton({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 origin-left bg-[var(--status-danger)] opacity-20"
+        className={`pointer-events-none absolute inset-0 origin-left bg-[var(--status-danger)] ${
+          holding ? 'opacity-20' : 'opacity-0'
+        }`}
         style={{
           transform: holding ? 'scaleX(1)' : 'scaleX(0)',
           transition: holding
-            ? `transform ${durationMs}ms linear`
-            : 'transform 140ms var(--ease-exit)',
+            ? `transform ${durationMs}ms linear, opacity 120ms linear`
+            : 'transform 140ms var(--ease-exit), opacity 120ms linear',
         }}
       />
       <span className="relative z-10 inline-flex items-center justify-center gap-2">

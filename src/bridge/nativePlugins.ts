@@ -1,0 +1,70 @@
+import { registerPlugin } from '@capacitor/core';
+import type { PluginListenerHandle } from '@capacitor/core';
+import type { AccessTierStatus, JobProgressEvent } from './types';
+
+export interface RawRes {
+  data?: unknown;
+}
+
+export interface AeroCoreNativePlugin {
+  listLocalArchives: () => Promise<{ archives?: unknown[] }>;
+  createArchive: (o: {
+    jobId: string;
+    entriesJson: string;
+    outputFileName: string;
+    optionsJson: string;
+  }) => Promise<RawRes>;
+  inspectArchive: (o: { archivePath: string }) => Promise<RawRes>;
+  verifyArchive: (o: { jobId: string; archivePath: string }) => Promise<RawRes>;
+  extractEntries: (o: {
+    jobId: string;
+    archivePath: string;
+    selectedJson: string;
+    destDir: string;
+  }) => Promise<{ data?: number }>;
+  scanStorage: (o: { jobId: string; rootsJson: string }) => Promise<RawRes>;
+  findDuplicates: (o: {
+    jobId: string;
+    rootsJson: string;
+    minBytes: number;
+  }) => Promise<RawRes>;
+  deleteVerifiedFiles: (o: { paths: string[] }) => Promise<{
+    purgedCount: number;
+    reclaimedBytes: number;
+    failedPaths: string[];
+  }>;
+  cancelJob: (o: { jobId: string }) => Promise<void>;
+  addListener: (
+    eventName: 'jobProgress',
+    listenerFunc: (event: JobProgressEvent) => void
+  ) => Promise<PluginListenerHandle>;
+}
+
+export interface AndroidDataNativePlugin {
+  getTierStatus: () => Promise<Partial<AccessTierStatus>>;
+  openAllFilesAccessSettings: () => Promise<Partial<AccessTierStatus>>;
+  requestRuntimePermissions: () => Promise<Partial<AccessTierStatus>>;
+  stageTier1Categories: (o: {
+    jobId: string;
+    categories: string[];
+  }) => Promise<{ entriesJson: string }>;
+  cleanupStaging: (o: { jobId: string }) => Promise<void>;
+}
+
+export interface ShizukuBridgeNativePlugin {
+  getStatus: () => Promise<{
+    installed: boolean;
+    running: boolean;
+    granted: boolean;
+  }>;
+  requestPermission: () => Promise<{ granted: boolean }>;
+  stageAppDataFolders: (o: {
+    jobId: string;
+    packages: string[];
+  }) => Promise<{ entriesJson: string }>;
+}
+
+export const AeroCore = registerPlugin<AeroCoreNativePlugin>('AeroCore');
+export const AndroidData = registerPlugin<AndroidDataNativePlugin>('AndroidData');
+export const ShizukuBridge =
+  registerPlugin<ShizukuBridgeNativePlugin>('ShizukuBridge');

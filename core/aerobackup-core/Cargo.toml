@@ -2,6 +2,9 @@
 name = "aerobackup-core"
 version = "0.1.0"
 edition = "2021"
+# Core crate is MIT-licensed. Enabling optional feature `jxl-vendored` links
+# `jpegxl-rs` (GPL-3.0-or-later), so APKs built with `build_jxl=true` distribute
+# under GPL-3.0-or-later terms.
 license = "MIT"
 description = "Streaming lossless deduplicated archive engine for AeroBackup"
 

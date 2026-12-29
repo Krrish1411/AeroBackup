@@ -1,3 +1,4 @@
+mod archive_extract;
 pub mod archive_reader;
 pub mod archive_writer;
 pub mod codec;

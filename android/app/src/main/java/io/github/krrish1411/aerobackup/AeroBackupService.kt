@@ -20,6 +20,7 @@ import java.util.concurrent.Executors
 class AeroBackupService : Service() {
 
     private val executor = Executors.newSingleThreadExecutor()
+    private val cancelExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate() {
         super.onCreate()
@@ -33,7 +34,7 @@ class AeroBackupService : Service() {
             ACTION_CANCEL -> {
                 val jobId = activeJobId ?: intent.getStringExtra(EXTRA_JOB_ID)
                 if (!jobId.isNullOrEmpty() && AeroCoreNative.isLoaded) {
-                    executor.execute {
+                    cancelExecutor.execute {
                         AeroCoreNative.nativeCancelJob(jobId)
                     }
                 }
@@ -77,6 +78,7 @@ class AeroBackupService : Service() {
     }
 
     override fun onDestroy() {
+        cancelExecutor.shutdownNow()
         executor.shutdownNow()
         super.onDestroy()
     }
