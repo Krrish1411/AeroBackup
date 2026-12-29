@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
 import { aeroBridge } from '../bridge/aeroBridge';
+import { useSettingsStore } from './useSettingsStore';
 import type {
   ArchiveSummary,
   BackupCategoryId,
@@ -54,8 +55,8 @@ export interface BackupStoreState {
 
 export const useBackupStore = create<BackupStoreState>((set, get) => ({
   selectedCategories: [...RESCUE_PRESET],
-  compressionLevel: 6,
-  enableLosslessJxl: true,
+  compressionLevel: useSettingsStore.getState().defaultCompressionLevel,
+  enableLosslessJxl: useSettingsStore.getState().defaultLosslessJxl,
   archiveName: defaultArchiveName(),
   jobProgress: null,
   lastArchive: null,
@@ -163,3 +164,12 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
     set({ isRunning: false });
   },
 }));
+
+useSettingsStore.subscribe((state) => {
+  if (!useBackupStore.getState().isRunning) {
+    useBackupStore.setState({
+      compressionLevel: state.defaultCompressionLevel,
+      enableLosslessJxl: state.defaultLosslessJxl,
+    });
+  }
+});

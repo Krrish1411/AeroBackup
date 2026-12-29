@@ -272,4 +272,44 @@ export const mockBridge = {
   ): Promise<{ installed: number; failed: string[] }> {
     return { installed: apkPaths.length, failed: [] };
   },
+
+  async createArchiveFromPaths(
+    paths: string[],
+    outputFileName: string,
+    _compressionLevel: 1 | 6 | 12,
+    enableLosslessJxl: boolean,
+    onProgress?: ProgressCallback
+  ): Promise<ArchiveSummary> {
+    const jobId = `mock-purge-archive-${Date.now()}`;
+    const totalBytes = Math.max(1, paths.length) * Math.round(24 * MB);
+    const items = paths.length ? paths.slice(0, 6) : ['Packing selected paths...'];
+    const result = await simulateTicks(jobId, totalBytes, 'packing', items, onProgress);
+    if (result.stage === 'cancelled') {
+      throw new Error('Job cancelled');
+    }
+    return {
+      archiveId: jobId,
+      fileName: outputFileName,
+      filePath: `/storage/emulated/0/AeroBackup/${outputFileName}`,
+      createdUnixMs: Date.now(),
+      appVersion: APP_VERSION,
+      deviceModel: 'Preview Android Device',
+      androidSdk: 35,
+      tierUsed: mockTier.activeTier,
+      totalOriginalBytes: totalBytes,
+      totalStoredBytes: Math.round(totalBytes * 0.72),
+      dedupSavedBytes: Math.round(totalBytes * 0.1),
+      jxlSavedBytes: enableLosslessJxl ? Math.round(totalBytes * 0.08) : 0,
+      entryCount: paths.length,
+      verified: true,
+    };
+  },
+
+  async deletePaths(paths: string[]): Promise<{
+    purgedCount: number;
+    reclaimedBytes: number;
+    failedPaths: string[];
+  }> {
+    return { purgedCount: paths.length, reclaimedBytes: 0, failedPaths: [] };
+  },
 };

@@ -19,6 +19,7 @@ android/.gradle/
 android/local.properties
 *.jks
 *.keystore
+*.b64
 keystore.properties
 
 # Editor & OS files

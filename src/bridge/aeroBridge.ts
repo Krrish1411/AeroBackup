@@ -1,9 +1,14 @@
-import { Capacitor } from '@capacitor/core';
-import type { PluginListenerHandle } from '@capacitor/core';
-import { StatusBar, Style } from '@capacitor/status-bar';
 import { APP_VERSION } from '../lib/version';
 import { mockBridge } from './mockBridge';
 import {
+  isNativeAndroid,
+  mergeTierStatus,
+  parseJsonArray,
+  setNativeStatusBarStyle,
+  withProgressListener,
+} from './nativeHelpers';
+import {
+  mapLocalArchiveSummary,
   mapNativeDuplicateGroups,
   mapNativeManifest,
   mapNativeScanResult,
@@ -21,74 +26,7 @@ import type {
   VerifyPurgeResult,
 } from './types';
 
-let lastStatusBarTheme: 'light' | 'dark' | null = null;
-
-export function isNativeAndroid(): boolean {
-  return Capacitor.isNativePlatform();
-}
-
-export async function setNativeStatusBarStyle(
-  resolvedTheme: 'light' | 'dark'
-): Promise<void> {
-  if (!isNativeAndroid() || lastStatusBarTheme === resolvedTheme) return;
-  lastStatusBarTheme = resolvedTheme;
-  try {
-    await StatusBar.setStyle({
-      style: resolvedTheme === 'dark' ? Style.Dark : Style.Light,
-    });
-  } catch {
-    // Ignore safely if StatusBar plugin is unavailable on specific WebViews.
-  }
-}
-
-async function mergeTierStatus(base?: Partial<AccessTierStatus>): Promise<AccessTierStatus> {
-  const tier = base ?? (await AndroidData.getTierStatus());
-  const shizuku = await ShizukuBridge.getStatus().catch(() => ({
-    installed: false,
-    running: false,
-    granted: false,
-  }));
-  return {
-    tier1Granted: Boolean(tier.tier1Granted),
-    allFilesGranted: Boolean(tier.allFilesGranted),
-    smsGranted: Boolean(tier.smsGranted),
-    callsGranted: Boolean(tier.callsGranted),
-    contactsGranted: Boolean(tier.contactsGranted),
-    shizukuInstalled: shizuku.installed,
-    shizukuGranted: shizuku.granted,
-    activeTier: shizuku.granted ? 2 : 1,
-    deviceModel: tier.deviceModel,
-    androidSdk: tier.androidSdk,
-    totalCapacityBytes: tier.totalCapacityBytes,
-    usedBytes: tier.usedBytes,
-  };
-}
-
-async function withProgressListener<T>(
-  jobId: string,
-  onProgress: ProgressCallback | undefined,
-  run: () => Promise<T>
-): Promise<T> {
-  const handle: PluginListenerHandle | null = onProgress
-    ? await AeroCore.addListener('jobProgress', (ev) => {
-        if (ev.jobId === jobId) onProgress(ev);
-      })
-    : null;
-  try {
-    return await run();
-  } finally {
-    await handle?.remove();
-  }
-}
-
-function parseJsonArray(raw: string): unknown[] {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
+export { isNativeAndroid, setNativeStatusBarStyle };
 
 export const aeroBridge = {
   isNativeAndroid,
@@ -119,26 +57,7 @@ export const aeroBridge = {
     if (!isNativeAndroid()) return mockBridge.listLocalArchives();
     const res = await AeroCore.listLocalArchives();
     const rawList = Array.isArray(res.archives) ? res.archives : [];
-    return rawList.map((entry) => {
-      const o = (entry && typeof entry === 'object' ? entry : {}) as Record<string, unknown>;
-      const filePath = typeof o.filePath === 'string' ? o.filePath : '';
-      return {
-        archiveId: typeof o.archiveId === 'string' && o.archiveId ? o.archiveId : filePath,
-        fileName: typeof o.fileName === 'string' ? o.fileName : filePath.split('/').pop() ?? '',
-        filePath,
-        createdUnixMs: Number(o.createdUnixMs) || 0,
-        appVersion: typeof o.appVersion === 'string' ? o.appVersion : APP_VERSION,
-        deviceModel: typeof o.deviceModel === 'string' ? o.deviceModel : 'Android Device',
-        androidSdk: Number(o.androidSdk) || 35,
-        tierUsed: o.tierUsed === 2 ? 2 : 1,
-        totalOriginalBytes: Number(o.totalOriginalBytes) || 0,
-        totalStoredBytes: Number(o.totalStoredBytes) || 0,
-        dedupSavedBytes: Number(o.dedupSavedBytes) || 0,
-        jxlSavedBytes: Number(o.jxlSavedBytes) || 0,
-        entryCount: Number(o.entryCount) || 0,
-        verified: Boolean(o.verified),
-      };
-    });
+    return rawList.map(mapLocalArchiveSummary);
   },
 
   async startBackup(
@@ -180,22 +99,14 @@ export const aeroBridge = {
         })
       );
       const manifest = mapNativeManifest((res.data ?? {}) as Record<string, unknown>);
-      return {
+      return mapLocalArchiveSummary({
+        ...manifest,
         archiveId: manifest.archiveId || jobId,
         fileName: request.outputFileName,
         filePath: `/storage/emulated/0/AeroBackup/${request.outputFileName}`,
         createdUnixMs: manifest.createdUnixMs || Date.now(),
-        appVersion: manifest.appVersion,
-        deviceModel: manifest.deviceModel,
-        androidSdk: manifest.androidSdk,
-        tierUsed: manifest.tierUsed,
-        totalOriginalBytes: manifest.totalOriginalBytes,
-        totalStoredBytes: manifest.totalStoredBytes,
-        dedupSavedBytes: manifest.dedupSavedBytes,
-        jxlSavedBytes: manifest.jxlSavedBytes,
-        entryCount: manifest.entryCount,
         verified: true,
-      };
+      });
     } finally {
       await AndroidData.cleanupStaging({ jobId }).catch(() => undefined);
     }
@@ -304,5 +215,64 @@ export const aeroBridge = {
   ): Promise<{ installed: number; failed: string[] }> {
     if (!isNativeAndroid()) return mockBridge.batchInstallApksSilent(apkPaths);
     return ShizukuBridge.batchInstallApksSilent({ apkPaths });
+  },
+
+  async createArchiveFromPaths(
+    paths: string[],
+    outputFileName: string,
+    compressionLevel: 1 | 6 | 12,
+    enableLosslessJxl: boolean,
+    onProgress?: ProgressCallback
+  ): Promise<ArchiveSummary> {
+    if (!isNativeAndroid()) {
+      return mockBridge.createArchiveFromPaths(
+        paths,
+        outputFileName,
+        compressionLevel,
+        enableLosslessJxl,
+        onProgress
+      );
+    }
+    const jobId = `purge-${Date.now()}`;
+    const tier = await mergeTierStatus();
+    const entries = paths
+      .filter((p) => p.length > 0)
+      .map((sourcePath) => ({
+        source_path: sourcePath,
+        archive_path: `purged/${sourcePath.replace(/^\/storage\/emulated\/0\/?/, '')}`,
+        category: 'other',
+      }));
+    const optionsJson = JSON.stringify({
+      compression_level: compressionLevel,
+      enable_lossless_jxl: enableLosslessJxl,
+      device_model: tier.deviceModel ?? 'Android Device',
+      android_sdk: tier.androidSdk ?? 35,
+      tier_used: tier.activeTier,
+      app_version: APP_VERSION,
+    });
+    const res = await withProgressListener(jobId, onProgress, () =>
+      AeroCore.createArchive({
+        jobId,
+        entriesJson: JSON.stringify(entries),
+        outputFileName,
+        optionsJson,
+      })
+    );
+    const manifest = mapNativeManifest((res.data ?? {}) as Record<string, unknown>);
+    return mapLocalArchiveSummary({
+      ...manifest,
+      fileName: outputFileName,
+      filePath: `/storage/emulated/0/AeroBackup/${outputFileName}`,
+      verified: true,
+    });
+  },
+
+  async deletePaths(paths: string[]): Promise<{
+    purgedCount: number;
+    reclaimedBytes: number;
+    failedPaths: string[];
+  }> {
+    if (!isNativeAndroid()) return mockBridge.deletePaths(paths);
+    return AeroCore.deleteVerifiedFiles({ paths });
   },
 };

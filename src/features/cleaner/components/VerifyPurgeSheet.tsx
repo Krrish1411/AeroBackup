@@ -8,6 +8,7 @@ import { KpiNumber } from '../../../components/ui/KpiNumber';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { formatBytes, middleTruncate } from '../../../lib/formatBytes';
 import { useCleanerStore } from '../../../store/useCleanerStore';
+import { useSettingsStore } from '../../../store/useSettingsStore';
 
 type PurgeStage =
   | 'review'
@@ -27,11 +28,15 @@ function makePurgeArchiveName(): string {
 
 export function VerifyPurgeSheet() {
   const open = useCleanerStore((s) => s.purgeSheetOpen);
+  const scanResult = useCleanerStore((s) => s.scanResult);
   const selected = useCleanerStore((s) => s.selectedPathsForPurge);
   const setOpen = useCleanerStore((s) => s.setPurgeSheetOpen);
   const getSelectedBytes = useCleanerStore((s) => s.getSelectedBytes);
   const clearSelection = useCleanerStore((s) => s.clearSelection);
   const runFullScan = useCleanerStore((s) => s.runFullScan);
+
+  const defaultLevel = useSettingsStore((s) => s.defaultCompressionLevel);
+  const defaultJxl = useSettingsStore((s) => s.defaultLosslessJxl);
 
   const [stage, setStage] = useState<PurgeStage>('review');
   const [archivePath, setArchivePath] = useState('');
@@ -40,6 +45,15 @@ export function VerifyPurgeSheet() {
   const [purgedCount, setPurgedCount] = useState(0);
 
   const selectedList = useMemo(() => Array.from(selected), [selected]);
+  const emptySet = useMemo(
+    () => new Set(scanResult?.emptyFolders ?? []),
+    [scanResult]
+  );
+  const filePaths = useMemo(
+    () => selectedList.filter((p) => !emptySet.has(p)),
+    [selectedList, emptySet]
+  );
+  const emptyFoldersOnly = selectedList.length > 0 && filePaths.length === 0;
   const selectedBytes = getSelectedBytes();
   const targetName = useMemo(() => makePurgeArchiveName(), []);
   const busy = stage === 'archiving' || stage === 'verifying' || stage === 'purging';
@@ -47,14 +61,18 @@ export function VerifyPurgeSheet() {
   const startArchiveAndVerify = async () => {
     if (selectedList.length === 0) return;
     setErrorMsg(null);
+    if (emptyFoldersOnly) {
+      setStage('verified_ready');
+      return;
+    }
     setStage('archiving');
     try {
-      const summary = await aeroBridge.startBackup({
-        categories: ['docs', 'photos', 'videos'],
-        compressionLevel: 6,
-        enableLosslessJxl: true,
-        outputFileName: targetName,
-      });
+      const summary = await aeroBridge.createArchiveFromPaths(
+        filePaths,
+        targetName,
+        defaultLevel,
+        defaultJxl
+      );
       setArchivePath(summary.filePath);
       setStage('verifying');
 
@@ -78,9 +96,20 @@ export function VerifyPurgeSheet() {
   };
 
   const handleConfirmPurge = async () => {
-    if (stage !== 'verified_ready' || !archivePath) return;
+    if (stage !== 'verified_ready') return;
     setStage('purging');
     try {
+      if (emptyFoldersOnly) {
+        const res = await aeroBridge.deletePaths(selectedList);
+        setPurgedCount(res.purgedCount);
+        setReclaimedBytes(0);
+        setStage('done');
+        clearSelection();
+        toast.success(`Removed ${res.purgedCount} empty folders.`);
+        void runFullScan();
+        return;
+      }
+      if (!archivePath) return;
       const result = await aeroBridge.verifyAndPurge(selectedList, archivePath);
       if (!result.archiveVerified) {
         setStage('failed');
@@ -183,13 +212,19 @@ export function VerifyPurgeSheet() {
           title={archivePath || targetName}
           className="font-mono-tech break-all text-xs text-[var(--ink-secondary)]"
         >
-          Archive: {middleTruncate(archivePath || `Internal/AeroBackup/${targetName}`, 46)}
+          {emptyFoldersOnly
+            ? 'Empty folders only — no file data to archive.'
+            : `Archive: ${middleTruncate(archivePath || `Internal/AeroBackup/${targetName}`, 46)}`}
         </p>
 
         {stage === 'verified_ready' ? (
           <StatusBadge
             tone="success"
-            label="BLAKE3 Verified — Safe to Purge"
+            label={
+              emptyFoldersOnly
+                ? 'Empty Folders Ready to Remove'
+                : 'BLAKE3 Verified — Safe to Purge'
+            }
           />
         ) : null}
 

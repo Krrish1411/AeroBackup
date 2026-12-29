@@ -28,10 +28,8 @@ export const useCleanerStore = create<CleanerStoreState>((set, get) => ({
     if (get().isScanning) return;
     set({ isScanning: true });
     try {
-      const [scanResult, duplicateGroups] = await Promise.all([
-        aeroBridge.scanStorage(),
-        aeroBridge.findDuplicates(),
-      ]);
+      const scanResult = await aeroBridge.scanStorage();
+      const duplicateGroups = await aeroBridge.findDuplicates();
       set({ scanResult, duplicateGroups, isScanning: false });
       toast.success('Storage analysis complete.');
     } catch (err) {

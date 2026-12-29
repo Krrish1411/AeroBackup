@@ -1,6 +1,7 @@
 import { APP_VERSION } from '../lib/version';
 import type {
   ArchiveManifest,
+  ArchiveSummary,
   CategoryBreakdown,
   DuplicateGroup,
   FileItem,
@@ -141,4 +142,25 @@ export function mapNativeDuplicateGroups(raw: unknown[]): DuplicateGroup[] {
       paths: arr(obj, 'paths').filter((v): v is string => typeof v === 'string'),
     };
   });
+}
+
+export function mapLocalArchiveSummary(raw: unknown): ArchiveSummary {
+  const o = (raw && typeof raw === 'object' ? raw : {}) as RawObj;
+  const filePath = typeof o.filePath === 'string' ? o.filePath : '';
+  return {
+    archiveId: typeof o.archiveId === 'string' && o.archiveId ? o.archiveId : filePath,
+    fileName: typeof o.fileName === 'string' ? o.fileName : (filePath.split('/').pop() ?? ''),
+    filePath,
+    createdUnixMs: Number(o.createdUnixMs) || 0,
+    appVersion: typeof o.appVersion === 'string' ? o.appVersion : APP_VERSION,
+    deviceModel: typeof o.deviceModel === 'string' ? o.deviceModel : 'Android Device',
+    androidSdk: Number(o.androidSdk) || 35,
+    tierUsed: o.tierUsed === 2 ? 2 : 1,
+    totalOriginalBytes: Number(o.totalOriginalBytes) || 0,
+    totalStoredBytes: Number(o.totalStoredBytes) || 0,
+    dedupSavedBytes: Number(o.dedupSavedBytes) || 0,
+    jxlSavedBytes: Number(o.jxlSavedBytes) || 0,
+    entryCount: Number(o.entryCount) || 0,
+    verified: Boolean(o.verified),
+  };
 }

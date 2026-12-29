@@ -2,23 +2,37 @@ name: Cleanup Old Workflow Runs
 
 on:
   schedule:
-    - cron: '0 3 * * *'
+    - cron: '0 3 * * 0'
   workflow_dispatch:
 
 permissions:
   actions: write
-  contents: read
 
 jobs:
   cleanup:
     runs-on: ubuntu-latest
     steps:
-      - name: Retain latest 10 runs per workflow
-        uses: Mattraks/delete-workflow-runs@v2
+      - name: Keep only the 10 latest completed runs across the repo
+        uses: actions/github-script@v7
         with:
-          token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          retain_days: 0
-          keep_minimum_runs: 10
-          delete_workflow_pattern: ''
-          delete_workflow_by_state_pattern: 'completed'
+          script: |
+            const { owner, repo } = context.repo;
+            const res = await github.rest.actions.listWorkflowRunsForRepo({
+              owner,
+              repo,
+              status: 'completed',
+              per_page: 100,
+            });
+            const runs = [...res.data.workflow_runs].sort(
+              (a, b) => new Date(b.created_at) - new Date(a.created_at)
+            );
+            const toDelete = runs.slice(10);
+            core.info(`Found ${runs.length} completed runs; deleting ${toDelete.length} older runs.`);
+            for (const run of toDelete) {
+              await github.rest.actions.deleteWorkflowRun({
+                owner,
+                repo,
+                run_id: run.id,
+              });
+              core.info(`Deleted run #${run.id} (${run.name})`);
+            }
