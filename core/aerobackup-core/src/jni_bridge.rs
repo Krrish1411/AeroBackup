@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Instant;
 
 use jni::objects::{JClass, JString};
 use jni::sys::jstring;
@@ -11,6 +12,7 @@ use serde::Serialize;
 use crate::archive_reader::{extract_entries, inspect_archive, verify_archive};
 use crate::archive_writer::{create_archive, InputEntry, WriteOptions};
 use crate::error::AeroError;
+use crate::jni_progress::{get_progress, make_progress_callback, remove_progress};
 use crate::scanner::{find_exact_duplicates, scan_storage};
 use crate::ENGINE_VERSION;
 
@@ -31,6 +33,7 @@ fn unregister_job(job_id: &str) {
     if let Ok(mut guard) = cancel_registry().lock() {
         guard.remove(job_id);
     }
+    remove_progress(job_id);
 }
 
 fn json_ok<T: Serialize>(data: &T) -> String {
@@ -94,6 +97,21 @@ pub extern "system" fn Java_io_github_krrish1411_aerobackup_AeroCoreNative_nativ
 }
 
 #[no_mangle]
+pub extern "system" fn Java_io_github_krrish1411_aerobackup_AeroCoreNative_nativeGetJobProgress(
+    mut env: JNIEnv,
+    _class: JClass,
+    job_id: JString,
+) -> jstring {
+    run_guarded(&mut env, |env| {
+        let Ok(id) = read_jstring(env, &job_id) else {
+            return json_err(-10, "invalid jobId");
+        };
+        let snap = get_progress(&id);
+        json_ok(&snap)
+    })
+}
+
+#[no_mangle]
 pub extern "system" fn Java_io_github_krrish1411_aerobackup_AeroCoreNative_nativeCreateArchive(
     mut env: JNIEnv,
     _class: JClass,
@@ -128,7 +146,8 @@ pub extern "system" fn Java_io_github_krrish1411_aerobackup_AeroCoreNative_nativ
             Err(e) => return json_err(-2, &e.to_string()),
         };
         let flag = register_job(&id);
-        let result = create_archive(&entries, &out_path, &opts, &flag, |_| {});
+        let on_progress = make_progress_callback(id.clone(), Instant::now());
+        let result = create_archive(&entries, &out_path, &opts, &flag, on_progress);
         unregister_job(&id);
         match result {
             Ok(manifest) => json_ok(&manifest),
@@ -172,7 +191,8 @@ pub extern "system" fn Java_io_github_krrish1411_aerobackup_AeroCoreNative_nativ
             Err(e) => return json_err(-10, &e),
         };
         let flag = register_job(&id);
-        let result = verify_archive(&path, &flag, |_| {});
+        let on_progress = make_progress_callback(id.clone(), Instant::now());
+        let result = verify_archive(&path, &flag, on_progress);
         unregister_job(&id);
         match result {
             Ok(report) => json_ok(&report),
@@ -212,7 +232,8 @@ pub extern "system" fn Java_io_github_krrish1411_aerobackup_AeroCoreNative_nativ
             Err(e) => return json_err(-2, &e.to_string()),
         };
         let flag = register_job(&id);
-        let result = extract_entries(&path, &selected, &dest, &flag, |_| {});
+        let on_progress = make_progress_callback(id.clone(), Instant::now());
+        let result = extract_entries(&path, &selected, &dest, &flag, on_progress);
         unregister_job(&id);
         match result {
             Ok(count) => json_ok(&count),

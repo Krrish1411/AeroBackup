@@ -6,6 +6,8 @@ pub mod error;
 pub mod format;
 #[cfg(feature = "android-jni")]
 pub mod jni_bridge;
+#[cfg(feature = "android-jni")]
+mod jni_progress;
 pub mod jxl_codec;
 pub mod scanner;
 mod scanner_dups;
