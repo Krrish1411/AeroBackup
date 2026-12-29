@@ -7,7 +7,7 @@ const OnboardingFlow = lazy(() => import('./features/onboarding/OnboardingFlow')
 const DashboardView = lazy(() => import('./features/dashboard/DashboardView'));
 const BackupWizardView = lazy(() => import('./features/backup/BackupWizardView'));
 const RestoreView = lazy(() => import('./features/restore/RestoreView'));
-const CleanerView = lazy(() => import('./features/cleaner/CleanerView'));
+const CleanerHubView = lazy(() => import('./features/cleaner/CleanerHubView'));
 const SettingsView = lazy(() => import('./features/settings/SettingsView'));
 
 function ViewSkeleton() {
@@ -36,7 +36,7 @@ export default function App() {
         ) : activeTab === 'restore' ? (
           <RestoreView />
         ) : activeTab === 'cleaner' ? (
-          <CleanerView />
+          <CleanerHubView />
         ) : (
           <SettingsView />
         )}

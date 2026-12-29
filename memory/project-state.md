@@ -2,7 +2,7 @@
 
 - **Repository:** `krrish1411/AeroBackup`
 - **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
-- **Current Stage:** Wave 3 Hardened (Checkpoint #4 Fixes + CP#3 Polish Complete) — Ready for Neon Checkpoint #4 Re-Audit
+- **Current Stage:** Wave 4 Started — Phase 20 Complete (Custom SVG Charts + Storage Analyzer Hub) — Ready for Phase 21
 - **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
 - **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
 - **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
@@ -39,11 +39,11 @@
 - [x] Phase 16: Responsive App Shell, Lazy Routing & 3-Step Android Onboarding (`commit: a1bf191`)
 - [x] Phase 17: Dashboard Screen (KPI Cards, Device Tier Status, Recent Archives) (`commit: 43763fa`)
 - [x] Phase 18: A-to-Z Backup Wizard & Live Progress Bottom Sheet (`commit: 75655ad`)
-- [x] Phase 19: Archive Inspector, Integrity Verify & Single-File / Full Restore (`commit: 8af763b`, hardened in `fix(wave-3)`)
+- [x] Phase 19: Archive Inspector, Integrity Verify & Single-File / Full Restore (`commit: 8af763b`, hardened: `1afc918`)
 - **[ ] NEON REVIEWER CHECKPOINT #4 (Score: --/100)**
 
 ### Wave 4: Built-in Storage Analyzer, Cleaner & Verify-Then-Purge
-- [ ] Phase 20: Custom Responsive SVG Storage Charts (`useContainerWidth`) & Analyzer Hub (`commit: TBD`)
+- [x] Phase 20: Custom Responsive SVG Storage Charts (`useContainerWidth`) & Analyzer Hub (`commit: feat(phase-20)`)
 - [ ] Phase 21: Exact Duplicate Hunter & Junk Tabs (Large Files, APKs, Corpses, WhatsApp/Telegram) (`commit: TBD`)
 - [ ] Phase 22: Verify-Then-Purge Cryptographic Workflow with Hold-to-Confirm (`commit: TBD`)
 - [ ] Phase 23: Settings Screen, 5-Accent Customizer & Shizuku Diagnostics (`commit: TBD`)
