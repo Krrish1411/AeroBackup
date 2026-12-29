@@ -4,7 +4,6 @@ import {
   ExternalLink,
   Moon,
   Play,
-  Shield,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -59,12 +58,11 @@ export default function WelcomePage({ onEnterPreview }: WelcomePageProps) {
       <header className="sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-xl"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-            >
-              <Shield className="h-5 w-5" strokeWidth={2} />
-            </div>
+            <img
+              src={`${import.meta.env.BASE_URL}icon-192.png`}
+              alt="AeroBackup"
+              className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-sm"
+            />
             <span className="text-base font-semibold tracking-tight">{APP_NAME}</span>
             <StatusBadge tone="accent" label={`v${APP_VERSION}`} />
           </div>

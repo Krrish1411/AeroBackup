@@ -20,6 +20,8 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+const APP_ICON_SRC = `${import.meta.env.BASE_URL}icon-192.png`;
+
 const NAV_ITEMS: { id: AppTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'backup', label: 'Backup', icon: HardDriveUpload },
@@ -70,7 +72,7 @@ export function AppShell({ children }: AppShellProps) {
         <aside className="hidden md:flex md:w-60 md:shrink-0 md:flex-col md:border-r md:border-[var(--border-subtle)] md:bg-[var(--bg-surface)] md:p-4">
           <div className="mb-6 flex items-center gap-2.5 px-2">
             <img
-              src="/icon-192.png"
+              src={APP_ICON_SRC}
               alt="AeroBackup"
               className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-sm"
             />
@@ -115,7 +117,7 @@ export function AppShell({ children }: AppShellProps) {
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <img
-              src="/icon-192.png"
+              src={APP_ICON_SRC}
               alt="AeroBackup"
               className="h-8 w-8 shrink-0 rounded-lg object-cover shadow-sm md:hidden"
             />
