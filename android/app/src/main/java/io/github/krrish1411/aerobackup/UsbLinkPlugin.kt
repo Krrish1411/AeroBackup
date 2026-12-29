@@ -147,6 +147,8 @@ class UsbLinkPlugin : Plugin() {
             }
 
             when {
+                method == "GET" && (path == "/" || path == "/index.html") ->
+                    handleHtmlIndex(output, sessionPin)
                 method == "GET" && path == "/api/archives" -> handleList(output)
                 method == "GET" && path.startsWith("/api/download/") ->
                     handleDownload(output, path.removePrefix("/api/download/"))
@@ -155,6 +157,10 @@ class UsbLinkPlugin : Plugin() {
                 else -> sendJson(output, 404, "Not Found", """{"ok":false,"error":"Not found"}""")
             }
         }
+    }
+
+    private fun handleHtmlIndex(output: BufferedOutputStream, pin: String) {
+        UsbLinkHtmlPage.send(output, archiveDir(), pin)
     }
 
     private fun handleList(output: BufferedOutputStream) {

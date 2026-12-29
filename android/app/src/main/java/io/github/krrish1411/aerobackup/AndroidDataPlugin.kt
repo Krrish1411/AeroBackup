@@ -1,25 +1,30 @@
 package io.github.krrish1411.aerobackup
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.provider.OpenableColumns
 import android.provider.Settings
+import androidx.activity.result.ActivityResult
 import androidx.core.content.ContextCompat
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
 /**
@@ -215,7 +220,77 @@ class AndroidDataPlugin : Plugin() {
         call.resolve(JSObject().put("launched", ok))
     }
 
+    @PluginMethod
+    fun pickExternalArchive(call: PluginCall) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        startActivityForResult(call, intent, "onArchivePicked")
+    }
+
+    @ActivityCallback
+    private fun onArchivePicked(call: PluginCall, result: ActivityResult) {
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) {
+            call.resolve(JSObject().put("cancelled", true))
+            return
+        }
+        val displayName = resolveDisplayName(uri) ?: "picked.aerobackup"
+        if (!displayName.endsWith(".aerobackup", ignoreCase = true)) {
+            call.reject("Please choose a valid .aerobackup archive file")
+            return
+        }
+        val safeName = displayName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        ioExecutor.execute {
+            val pickedDir = File(context.cacheDir, "picked").apply { mkdirs() }
+            val dest = File(pickedDir, safeName)
+            try {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    val magic = ByteArray(4)
+                    val firstRead = input.read(magic)
+                    if (firstRead != 4 || !magic.contentEquals(ABK1_MAGIC)) {
+                        call.reject("Selected file is not a valid ABK1 .aerobackup archive")
+                        return@execute
+                    }
+                    FileOutputStream(dest).use { out ->
+                        out.write(magic)
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n <= 0) break
+                            out.write(buf, 0, n)
+                        }
+                    }
+                } ?: run {
+                    call.reject("Could not open selected archive file")
+                    return@execute
+                }
+                call.resolve(JSObject().apply {
+                    put("cancelled", false)
+                    put("fileName", safeName)
+                    put("filePath", dest.absolutePath)
+                })
+            } catch (err: Exception) {
+                dest.delete()
+                call.reject("Failed to import archive: ${err.message}")
+            }
+        }
+    }
+
+    private fun resolveDisplayName(uri: Uri): String? {
+        return try {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     companion object {
         private val SAFE_JOB_ID_REGEX = Regex("^[a-zA-Z0-9._-]{1,80}$")
+        private val ABK1_MAGIC = byteArrayOf(0x41, 0x42, 0x4B, 0x31)
     }
 }

@@ -113,6 +113,25 @@ class AeroCorePlugin : Plugin() {
                         put("totalStoredBytes", file.length())
                         put("createdUnixMs", file.lastModified())
                     }
+                    if (AeroCoreNative.isLoaded) {
+                        try {
+                            val obj = JSONObject(AeroCoreNative.nativeInspectArchive(file.absolutePath))
+                            val data = if (obj.optBoolean("ok", false)) obj.optJSONObject("data") else null
+                            if (data != null) {
+                                item.put("archiveId", data.optString("archive_id", file.name))
+                                item.put("totalOriginalBytes", data.optLong("total_original_bytes", file.length()))
+                                item.put("entryCount", data.optLong("entry_count", 0L))
+                                item.put("dedupSavedBytes", data.optLong("dedup_saved_bytes", 0L))
+                                item.put("jxlSavedBytes", data.optLong("jxl_saved_bytes", 0L))
+                                item.put("deviceModel", data.optString("device_model", "Android"))
+                                item.put("tierUsed", data.optInt("tier_used", 1))
+                                val created = data.optLong("created_unix_ms", 0L)
+                                if (created > 0L) item.put("createdUnixMs", created)
+                            }
+                        } catch (_: Exception) {
+                            // Keep safe filesystem fallback stats when footer inspect fails.
+                        }
+                    }
                     arr.put(item)
                 }
                 call.resolve(JSObject().put("archives", arr))
@@ -133,7 +152,14 @@ class AeroCorePlugin : Plugin() {
 
         emitProgress(jobId, "packing", fileName, 1, false)
         AeroBackupService.enqueueJob(context, jobId, "Creating AeroBackup archive") {
-            val raw = AeroCoreNative.nativeCreateArchive(jobId, entriesJson, outputPath, optionsJson)
+            val raw = AeroCoreProgressPoller.withPolling(
+                context,
+                jobId,
+                "Creating AeroBackup archive",
+                ::notifyListeners
+            ) {
+                AeroCoreNative.nativeCreateArchive(jobId, entriesJson, outputPath, optionsJson)
+            }
             emitFinalProgress(jobId, fileName, raw)
             resolveNativeOrReject(call, raw)
         }
@@ -163,7 +189,14 @@ class AeroCorePlugin : Plugin() {
         }
         emitProgress(jobId, "verifying", path, 1, false)
         AeroBackupService.enqueueJob(context, jobId, "Verifying archive integrity") {
-            val raw = AeroCoreNative.nativeVerifyArchive(jobId, path)
+            val raw = AeroCoreProgressPoller.withPolling(
+                context,
+                jobId,
+                "Verifying archive integrity",
+                ::notifyListeners
+            ) {
+                AeroCoreNative.nativeVerifyArchive(jobId, path)
+            }
             emitFinalProgress(jobId, path, raw)
             resolveNativeOrReject(call, raw)
         }
@@ -182,7 +215,14 @@ class AeroCorePlugin : Plugin() {
         }
         emitProgress(jobId, "extracting", destDir, 1, false)
         AeroBackupService.enqueueJob(context, jobId, "Restoring files from archive") {
-            val raw = AeroCoreNative.nativeExtractEntries(jobId, path, selectedJson, destDir)
+            val raw = AeroCoreProgressPoller.withPolling(
+                context,
+                jobId,
+                "Restoring files from archive",
+                ::notifyListeners
+            ) {
+                AeroCoreNative.nativeExtractEntries(jobId, path, selectedJson, destDir)
+            }
             emitFinalProgress(jobId, destDir, raw)
             resolveNativeOrReject(call, raw)
         }
@@ -247,6 +287,37 @@ class AeroCorePlugin : Plugin() {
                 put("reclaimedBytes", reclaimedBytes)
                 put("failedPaths", failed)
             })
+        }
+    }
+
+    @PluginMethod
+    fun deleteArchive(call: PluginCall) {
+        val archivePath = call.getString("archivePath") ?: ""
+        if (archivePath.isBlank()) {
+            call.reject("archivePath is required")
+            return
+        }
+        ioExecutor.execute {
+            try {
+                val target = File(archivePath)
+                val safeRoot = archiveDir().canonicalPath + File.separator
+                val canonical = target.canonicalPath
+                if (!canonical.startsWith(safeRoot) || !canonical.endsWith(".aerobackup", ignoreCase = true)) {
+                    call.reject("Invalid archive path")
+                    return@execute
+                }
+                if (!target.exists() || !target.isFile) {
+                    call.reject("Archive not found")
+                    return@execute
+                }
+                if (target.delete()) {
+                    call.resolve(JSObject().put("deleted", true))
+                } else {
+                    call.reject("Failed to delete archive")
+                }
+            } catch (err: Exception) {
+                call.reject("Failed to delete archive: ${err.message}")
+            }
         }
     }
 

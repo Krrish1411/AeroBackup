@@ -150,5 +150,31 @@ class AeroBackupService : Service() {
                 context.startService(intent)
             }
         }
+
+        fun updateNotificationProgress(context: Context, jobId: String, title: String, percent: Int) {
+            if (activeJobId != jobId) return
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val cancelIntent = Intent(context, AeroBackupService::class.java).apply {
+                action = ACTION_CANCEL
+                putExtra(EXTRA_JOB_ID, jobId)
+            }
+            val cancelPending = PendingIntent.getService(
+                context,
+                jobId.hashCode(),
+                cancelIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val clamped = percent.coerceIn(0, 100)
+            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setContentTitle(title)
+                .setContentText("$clamped% complete")
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setOngoing(true)
+                .setSilent(true)
+                .setProgress(100, clamped, false)
+                .addAction(0, "Cancel", cancelPending)
+                .build()
+            manager.notify(NOTIFICATION_ID, notification)
+        }
     }
 }
