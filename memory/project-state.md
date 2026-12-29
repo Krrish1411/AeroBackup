@@ -1,0 +1,58 @@
+# Project State — AeroBackup
+
+- **Repository:** `krrish1411/AeroBackup`
+- **Current Version:** `0.1.0-beta.0` (`versionCode: 1`)
+- **Current Stage:** Phase 01 Complete (Commit pending git author config) — Ready for Phase 02
+- **Active Target:** Android Beta APK (`arm64-v8a` + universal) + GitHub Pages Welcome Site
+- **Deferred to v1.1:** Optional `ChaCha20-Poly1305` archive encryption (header flag bit 2 reserved)
+- **Deferred to v2.0:** Daily incremental snapshots (flag bit 3 reserved) + PC Tauri v2 Desktop Companion
+
+---
+
+## 26-Phase Execution & Neon Checkpoint Tracker
+
+### Wave 0: Repo Bootstrap, Design System & Base CI
+- [x] Phase 01: Repo Hygiene, Dependencies, Version Source & Line-Cap Script (`commit: pending git config`)
+- [ ] Phase 02: Latin-Only Fonts & Semantic Design Tokens (Light/Dark + 5 WCAG-AA Accents) (`commit: TBD`)
+- [ ] Phase 03: Theme/Accent Store & Typed Native Bridge + Dev Mock (`commit: TBD`)
+- [ ] Phase 04: Approved UI Primitive Wrappers, Preview Shell & Base CI (`commit: TBD`)
+- **[ ] NEON REVIEWER CHECKPOINT #1 (Score: --/100)**
+
+### Wave 1: Rust Core Engine (`core/aerobackup-core`)
+- [ ] Phase 05: Rust Crate Scaffold (`rlib` + `cdylib`) & Typed `AeroError` (`commit: TBD`)
+- [ ] Phase 06: `.aerobackup` v1 Binary Format (`ABK1`/`1KBA`) & Zstd/Raw Codec Router (`commit: TBD`)
+- [ ] Phase 07: Lossless JPEG -> JPEG XL (`libjxl`) Module with Byte-Exact `BLAKE3` Guard (`commit: TBD`)
+- [ ] Phase 08: Streaming `FastCDC` + `BLAKE3` Deduplicating Archive Writer (`commit: TBD`)
+- [ ] Phase 09: Instant Footer-Seek Archive Inspector, Verifier & Single-File Extractor (`commit: TBD`)
+- [ ] Phase 10: Parallel Rust Storage Scanner, 3-Stage Duplicate Finder, JNI Bridge, Tests & Rust CI (`commit: TBD`)
+- **[ ] NEON REVIEWER CHECKPOINT #2 (Score: --/100)**
+
+### Wave 2: Android Capacitor 8, Kotlin Plugins, Shizuku & Release CI
+- [ ] Phase 11: Capacitor 8 Android Shell, Clean `MainActivity.java`, Manifest, R8 & Keep Rules (`commit: TBD`)
+- [ ] Phase 12: Kotlin JNI Bridge (`AeroCoreNative`), Foreground Service & `AeroCorePlugin` (`commit: TBD`)
+- [ ] Phase 13: Tier 1 Android Data Collectors (SMS, Call Logs, Contacts, APKs, App Blueprints) (`commit: TBD`)
+- [ ] Phase 14: Tier 2 Shizuku Bridge (`Android/data`, `Android/obb`, Silent Batch APK Install) (`commit: TBD`)
+- [ ] Phase 15: Live Capacitor Bridge Wiring & `android-release.yml` (`cargo-ndk` + `libjxl` Signed APK) (`commit: TBD`)
+- **[ ] NEON REVIEWER CHECKPOINT #3 (Score: --/100)**
+
+### Wave 3: Core Android UI (Shell, Onboarding, Backup & Restore)
+- [ ] Phase 16: Responsive App Shell, Lazy Routing & 3-Step Android Onboarding (`commit: TBD`)
+- [ ] Phase 17: Dashboard Screen (KPI Cards, Device Tier Status, Recent Archives) (`commit: TBD`)
+- [ ] Phase 18: A-to-Z Backup Wizard & Live Progress Bottom Sheet (`commit: TBD`)
+- [ ] Phase 19: Archive Inspector, Integrity Verify & Single-File / Full Restore (`commit: TBD`)
+- **[ ] NEON REVIEWER CHECKPOINT #4 (Score: --/100)**
+
+### Wave 4: Built-in Storage Analyzer, Cleaner & Verify-Then-Purge
+- [ ] Phase 20: Custom Responsive SVG Storage Charts (`useContainerWidth`) & Analyzer Hub (`commit: TBD`)
+- [ ] Phase 21: Exact Duplicate Hunter & Junk Tabs (Large Files, APKs, Corpses, WhatsApp/Telegram) (`commit: TBD`)
+- [ ] Phase 22: Verify-Then-Purge Cryptographic Workflow with Hold-to-Confirm (`commit: TBD`)
+- [ ] Phase 23: Settings Screen, 5-Accent Customizer & Shizuku Diagnostics (`commit: TBD`)
+- **[ ] NEON REVIEWER CHECKPOINT #5 (Score: --/100)**
+
+### Wave 5: PC USB ADB Link, GitHub Pages Welcome Site & Update/Notice Popup
+- [ ] Phase 24: `UsbLinkPlugin.kt` (Loopback `127.0.0.1:47821` + Session PIN) & PC USB Link UI (`commit: TBD`)
+- [ ] Phase 25: GitHub Pages Welcome/Download Page, `pages.yml` & GrowLedger-Style Update/Notice Popup (`commit: TBD`)
+
+### Wave 6: Final QA Hardening & Beta Release
+- [ ] Phase 26: 10-Gate Pre-Release QA Hardening, README, Version Sync & `v0.1.0-beta.1` Prep (`commit: TBD`)
+- **[ ] NEON FINAL RELEASE AUDIT CHECKPOINT #6 (Score: --/100)**

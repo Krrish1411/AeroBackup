@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+*.local
+
+# Prompt & scratch folders (NEVER bundle into dist or APKs)
+local-prompts/
+memory/*.tmp
+
+# Rust build artifacts
+core/aerobackup-core/target/
+
+# Android & Keystores (NEVER commit signing keys)
+android/app/build/
+android/.gradle/
+android/local.properties
+*.jks
+*.keystore
+keystore.properties
+
+# Editor & OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
