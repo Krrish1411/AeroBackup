@@ -23,8 +23,10 @@ export const RESCUE_PRESET: BackupCategoryId[] = [
 export const ALL_TIER1_CATEGORIES: BackupCategoryId[] = [
   'calls',
   'contacts',
+  'calendar',
   'photos',
   'videos',
+  'recordings',
   'docs',
   'downloads',
   'apks',
@@ -33,6 +35,7 @@ export const ALL_TIER1_CATEGORIES: BackupCategoryId[] = [
 
 export interface BackupStoreState {
   selectedCategories: BackupCategoryId[];
+  customFolders: string[];
   compressionLevel: 1 | 6 | 12;
   enableLosslessJxl: boolean;
   archiveName: string;
@@ -43,6 +46,8 @@ export interface BackupStoreState {
   errorMessage: string | null;
   toggleCategory: (id: BackupCategoryId) => void;
   setCategories: (ids: BackupCategoryId[]) => void;
+  addCustomFolder: (path: string) => void;
+  removeCustomFolder: (path: string) => void;
   setCompressionLevel: (level: 1 | 6 | 12) => void;
   setEnableLosslessJxl: (enabled: boolean) => void;
   setArchiveName: (name: string) => void;
@@ -53,6 +58,7 @@ export interface BackupStoreState {
 
 export const useBackupStore = create<BackupStoreState>((set, get) => ({
   selectedCategories: [...RESCUE_PRESET],
+  customFolders: [],
   compressionLevel: useSettingsStore.getState().defaultCompressionLevel,
   enableLosslessJxl: useSettingsStore.getState().defaultLosslessJxl,
   archiveName: defaultArchiveName(),
@@ -71,13 +77,35 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
   },
 
   setCategories: (selectedCategories) => set({ selectedCategories }),
+  addCustomFolder: (path) => {
+    const clean = path.trim();
+    if (!clean) return;
+    const { customFolders, selectedCategories } = get();
+    const nextFolders = customFolders.includes(clean)
+      ? customFolders
+      : [...customFolders, clean];
+    const nextCats: BackupCategoryId[] = selectedCategories.includes('custom_folders')
+      ? selectedCategories
+      : [...selectedCategories, 'custom_folders'];
+    set({ customFolders: nextFolders, selectedCategories: nextCats });
+  },
+  removeCustomFolder: (path) => {
+    const nextFolders = get().customFolders.filter((p) => p !== path);
+    set({ customFolders: nextFolders });
+  },
   setCompressionLevel: (compressionLevel) => set({ compressionLevel }),
   setEnableLosslessJxl: (enableLosslessJxl) => set({ enableLosslessJxl }),
   setArchiveName: (archiveName) => set({ archiveName }),
   setSheetOpen: (sheetOpen) => set({ sheetOpen }),
 
   startBackup: async () => {
-    const { selectedCategories, compressionLevel, enableLosslessJxl, archiveName } = get();
+    const {
+      selectedCategories,
+      customFolders,
+      compressionLevel,
+      enableLosslessJxl,
+      archiveName,
+    } = get();
     if (selectedCategories.length === 0) {
       toast.error('Select at least one category to back up.');
       return;
@@ -109,6 +137,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
       const summary = await aeroBridge.startBackup(
         {
           categories: selectedCategories,
+          customFolders,
           compressionLevel,
           enableLosslessJxl,
           outputFileName: safeName,

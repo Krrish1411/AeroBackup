@@ -3,11 +3,18 @@ import type { ChangeEvent } from 'react';
 import { toast } from 'sonner';
 import { Archive, FileSearch, ShieldCheck, ShieldX, Trash2 } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
-import type { ArchiveManifest, ArchiveSummary } from '../../bridge/types';
+import type {
+  ArchiveManifest,
+  ArchiveSummary,
+  RestoreConflictPolicy,
+  RestoreMode,
+} from '../../bridge/types';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { formatBytes, formatRatio, middleTruncate } from '../../lib/formatBytes';
 import { useAppStore } from '../../store/useAppStore';
 import { ArchiveBrowser } from './ArchiveBrowser';
+import { executeRestoreJob } from './restoreActions';
+import { RestoreOptionsCard } from './RestoreOptionsCard';
 
 const ABK1_MAGIC = [0x41, 0x42, 0x4b, 0x31];
 
@@ -29,6 +36,8 @@ export default function RestoreView() {
   const [verifyState, setVerifyState] = useState<'idle' | 'verifying' | 'ok' | 'corrupt'>('idle');
   const [restoring, setRestoring] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [restoreMode, setRestoreMode] = useState<RestoreMode>('system');
+  const [conflictPolicy, setConflictPolicy] = useState<RestoreConflictPolicy>('skip');
 
   const openArchive = useCallback(async (path: string) => {
     setActivePath(path);
@@ -135,38 +144,18 @@ export default function RestoreView() {
 
   const handleRestore = async (paths: string[], silentApkInstall: boolean) => {
     if (!activePath) return;
-    const restoreRoot = '/storage/emulated/0/AeroBackup/Restored';
     setRestoring(true);
     try {
-      const count = await aeroBridge.extractEntries(
+      const msg = await executeRestoreJob({
         activePath,
         paths,
-        restoreRoot
-      );
-      const notes: string[] = [];
-      const hasAppData = paths.some((p) => p.startsWith('android_ext/'));
-      if (hasAppData && tierStatus?.activeTier === 2) {
-        const restored = await aeroBridge
-          .restoreAppDataFolders(restoreRoot)
-          .catch(() => ({ restoredBuckets: 0 }));
-        if (restored.restoredBuckets > 0) {
-          notes.push(`${restored.restoredBuckets} app data buckets restored`);
-        }
-      }
-      const apkPaths = paths
-        .filter((p) => p.toLowerCase().endsWith('.apk'))
-        .map((p) => `${restoreRoot}/${p}`);
-      if (silentApkInstall && apkPaths.length > 0) {
-        const installRes = await aeroBridge.batchInstallApksSilent(apkPaths);
-        notes.push(`Installed ${installRes.installed}/${apkPaths.length} APKs via Shizuku`);
-      } else if (!silentApkInstall && apkPaths.length === 1) {
-        await aeroBridge.promptInstallApk(apkPaths[0]).catch(() => undefined);
-      }
-      if (paths.some((p) => p.toLowerCase().endsWith('contacts.vcf'))) {
-        notes.push('Tap contacts.vcf in your file manager to import contacts');
-      }
-      const baseMsg = `Restored ${count} ${count === 1 ? 'file' : 'files'} to Internal Storage/AeroBackup/Restored/`;
-      toast.success(notes.length > 0 ? `${baseMsg} · ${notes.join(' · ')}` : baseMsg);
+        manifest,
+        restoreMode,
+        conflictPolicy,
+        silentApkInstall,
+        isTier2: tierStatus?.activeTier === 2,
+      });
+      toast.success(msg);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Restore cancelled or failed');
     } finally {
@@ -302,6 +291,13 @@ export default function RestoreView() {
               )}
             </div>
           </section>
+
+          <RestoreOptionsCard
+            mode={restoreMode}
+            onModeChange={setRestoreMode}
+            conflictPolicy={conflictPolicy}
+            onConflictPolicyChange={setConflictPolicy}
+          />
 
           <ArchiveBrowser
             key={activePath ?? 'none'}

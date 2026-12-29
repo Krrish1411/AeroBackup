@@ -71,6 +71,7 @@ export const aeroBridge = {
     const staged = await AndroidData.stageTier1Categories({
       jobId,
       categories: request.categories,
+      customFolders: request.customFolders,
     });
     const combined = parseJsonArray(staged.entriesJson);
 

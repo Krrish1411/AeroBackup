@@ -2,14 +2,17 @@ import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import * as Switch from '@radix-ui/react-switch';
 import {
+  Calendar,
   Check,
   Download,
   FileText,
   Film,
+  FolderPlus,
   HardDriveUpload,
   Image as ImageIcon,
   Lock,
   MessageSquare,
+  Mic,
   Package,
   Phone,
   ShieldAlert,
@@ -25,6 +28,7 @@ import {
   useBackupStore,
 } from '../../store/useBackupStore';
 import { BackupProgressSheet } from './BackupProgressSheet';
+import { CustomFoldersPicker } from './CustomFoldersPicker';
 
 const PROFILE_TABS = [
   { id: '1', label: 'Fast L1' },
@@ -54,6 +58,7 @@ const CATEGORIES: CategoryDef[] = [
   },
   { id: 'calls', label: 'Call Logs', desc: 'Call history JSON', icon: Phone },
   { id: 'contacts', label: 'Contacts', desc: 'JSON + vCard 3.0', icon: Users },
+  { id: 'calendar', label: 'Calendar', desc: 'Local calendar events JSON', icon: Calendar },
   {
     id: 'photos',
     label: 'Photos',
@@ -70,8 +75,15 @@ const CATEGORIES: CategoryDef[] = [
     badge: 'Original Quality',
     badgeTone: 'neutral',
   },
+  { id: 'recordings', label: 'Voice Recordings', desc: 'Recordings & voice notes', icon: Mic },
   { id: 'docs', label: 'Documents', desc: 'PDFs & Office files', icon: FileText },
   { id: 'downloads', label: 'Downloads', desc: 'Download folder', icon: Download },
+  {
+    id: 'custom_folders',
+    label: 'Custom Folders',
+    desc: 'Pick any Internal Storage folder',
+    icon: FolderPlus,
+  },
   { id: 'apks', label: 'Installed APKs', desc: 'Base & split APKs + blueprints', icon: Package },
   {
     id: 'app_data',
@@ -211,6 +223,8 @@ export default function BackupWizardView() {
             );
           })}
         </div>
+
+        {selected.includes('custom_folders') ? <CustomFoldersPicker /> : null}
       </section>
 
       <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">

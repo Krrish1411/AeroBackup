@@ -39,6 +39,7 @@ export async function mergeTierStatus(
     smsGranted: shizuku.granted,
     callsGranted: Boolean(tier.callsGranted),
     contactsGranted: Boolean(tier.contactsGranted),
+    calendarGranted: Boolean(tier.calendarGranted),
     shizukuInstalled: shizuku.installed,
     shizukuGranted: shizuku.granted,
     activeTier: shizuku.granted ? 2 : 1,

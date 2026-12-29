@@ -48,6 +48,7 @@ export interface AndroidDataNativePlugin {
   stageTier1Categories: (o: {
     jobId: string;
     categories: string[];
+    customFolders?: string[];
   }) => Promise<{ entriesJson: string }>;
   cleanupStaging: (o: { jobId: string }) => Promise<void>;
   pickExternalArchive: () => Promise<{
@@ -89,8 +90,37 @@ export interface UsbLinkNativePlugin {
   getUsbLinkStatus: () => Promise<UsbLinkStatus>;
 }
 
+export interface SystemRestoreNativePlugin {
+  pickCustomFolder: () => Promise<{
+    cancelled: boolean;
+    path?: string;
+    displayName?: string;
+  }>;
+  applySystemRestore: (o: {
+    stagingDir: string;
+    archivePaths: string[];
+    mtimesJson: string;
+    conflictPolicy: 'skip' | 'rename' | 'overwrite';
+    restoreContacts: boolean;
+    restoreCalls: boolean;
+    restoreCalendar: boolean;
+    restoreMediaInPlace: boolean;
+    cleanupStaging?: boolean;
+  }) => Promise<{
+    contactsInserted: number;
+    contactsSkipped: number;
+    callLogsInserted: number;
+    calendarInserted: number;
+    mediaRestored: number;
+    mediaSkipped: number;
+    mediaScanned: number;
+  }>;
+}
+
 export const AeroCore = registerPlugin<AeroCoreNativePlugin>('AeroCore');
 export const AndroidData = registerPlugin<AndroidDataNativePlugin>('AndroidData');
 export const ShizukuBridge =
   registerPlugin<ShizukuBridgeNativePlugin>('ShizukuBridge');
 export const UsbLink = registerPlugin<UsbLinkNativePlugin>('UsbLink');
+export const SystemRestore =
+  registerPlugin<SystemRestoreNativePlugin>('SystemRestore');

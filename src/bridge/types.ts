@@ -4,6 +4,7 @@ export interface AccessTierStatus {
   smsGranted: boolean;
   callsGranted: boolean;
   contactsGranted: boolean;
+  calendarGranted?: boolean;
   shizukuInstalled: boolean;
   shizukuGranted: boolean;
   activeTier: 1 | 2;
@@ -19,10 +20,13 @@ export type BackupCategoryId =
   | 'sms'
   | 'calls'
   | 'contacts'
+  | 'calendar'
   | 'photos'
   | 'videos'
+  | 'recordings'
   | 'docs'
   | 'downloads'
+  | 'custom_folders'
   | 'apks'
   | 'app_blueprint'
   | 'app_data';
@@ -34,6 +38,7 @@ export interface BackupJobRequest {
   compressionLevel: 1 | 6 | 12;
   enableLosslessJxl: boolean;
   outputFileName: string;
+  customFolders?: string[];
 }
 
 export type JobStage =
@@ -186,6 +191,19 @@ export interface UsbLinkStatus {
   pin: string;
   adbCommand: string;
   activeTransfers: number;
+}
+
+export type RestoreMode = 'system' | 'folder';
+export type RestoreConflictPolicy = 'skip' | 'rename' | 'overwrite';
+
+export interface SystemRestoreSummary {
+  contactsInserted: number;
+  contactsSkipped: number;
+  callLogsInserted: number;
+  calendarInserted: number;
+  mediaRestored: number;
+  mediaSkipped: number;
+  mediaScanned: number;
 }
 
 export type ProgressCallback = (event: JobProgressEvent) => void;
