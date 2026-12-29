@@ -51,7 +51,7 @@ const CATEGORIES: CategoryDef[] = [
     label: 'Photos',
     desc: 'DCIM & Pictures',
     icon: ImageIcon,
-    badge: 'Lossless JXL',
+    badge: 'Lossless (-18%)',
     badgeTone: 'accent',
   },
   {
@@ -59,7 +59,7 @@ const CATEGORIES: CategoryDef[] = [
     label: 'Videos',
     desc: 'Movies & Camera',
     icon: Film,
-    badge: 'Passthrough',
+    badge: 'Original Quality',
     badgeTone: 'neutral',
   },
   { id: 'docs', label: 'Documents', desc: 'PDFs & Office files', icon: FileText },
@@ -215,7 +215,7 @@ export default function BackupWizardView() {
           <div className="min-w-0">
             <p className="text-xs font-semibold">Lossless JPEG → JPEG XL</p>
             <p className="text-[11px] text-[var(--ink-secondary)]">
-              ~15–20% smaller, byte-exact BLAKE3 verified with automatic fallback.
+              Shrinks JPEG photos ~15–20% with zero quality loss (auto-verified).
             </p>
           </div>
           <Switch.Root

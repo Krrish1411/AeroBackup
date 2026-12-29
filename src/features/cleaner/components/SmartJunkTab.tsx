@@ -112,31 +112,69 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
       ) : null}
 
       {filter === 'messenger' ? (
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
-            <p className="text-[11px] font-medium text-[var(--ink-muted)]">
-              WhatsApp Received
-            </p>
-            <p className="font-mono-tech tabular-nums mt-1 text-base font-semibold">
-              {formatBytes(scanResult.whatsappReceivedBytes)}
-            </p>
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
+              <p className="text-[11px] font-medium text-[var(--ink-muted)]">
+                WhatsApp Received
+              </p>
+              <p className="font-mono-tech tabular-nums mt-1 text-base font-semibold">
+                {formatBytes(scanResult.whatsappReceivedBytes)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
+              <p className="text-[11px] font-medium text-[var(--ink-muted)]">
+                WhatsApp Sent (Safe to Archive)
+              </p>
+              <p className="font-mono-tech tabular-nums mt-1 text-base font-semibold text-[var(--status-warn)]">
+                {formatBytes(scanResult.whatsappSentBytes)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
+              <p className="text-[11px] font-medium text-[var(--ink-muted)]">
+                Telegram / Docs &amp; Cache
+              </p>
+              <p className="font-mono-tech tabular-nums mt-1 text-base font-semibold">
+                {formatBytes(scanResult.telegramBytes)}
+              </p>
+            </div>
           </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
-            <p className="text-[11px] font-medium text-[var(--ink-muted)]">
-              WhatsApp Sent (Safe to Archive)
+
+          {scanResult.whatsappSentFiles.length === 0 ? (
+            <p className="rounded-xl bg-[var(--bg-subtle)] p-6 text-center text-xs text-[var(--ink-secondary)]">
+              No WhatsApp Sent or cache files found.
             </p>
-            <p className="font-mono-tech tabular-nums mt-1 text-base font-semibold text-[var(--status-warn)]">
-              {formatBytes(scanResult.whatsappSentBytes)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
-            <p className="text-[11px] font-medium text-[var(--ink-muted)]">
-              Telegram / Docs & Cache
-            </p>
-            <p className="font-mono-tech tabular-nums mt-1 text-base font-semibold">
-              {formatBytes(scanResult.telegramBytes)}
-            </p>
-          </div>
+          ) : (
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const allSelected = scanResult.whatsappSentFiles.every((f) =>
+                    selected.has(f.path)
+                  );
+                  for (const f of scanResult.whatsappSentFiles) {
+                    const isChecked = selected.has(f.path);
+                    if (allSelected ? isChecked : !isChecked) {
+                      togglePath(f.path);
+                    }
+                  }
+                }}
+                className="min-h-[40px] cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--accent)] active:scale-[0.97]"
+              >
+                Select All WhatsApp Sent ({scanResult.whatsappSentFiles.length})
+              </button>
+              <ul className="space-y-1.5">
+                {scanResult.whatsappSentFiles.map((item) => (
+                  <SelectableFileRow
+                    key={item.path}
+                    item={item}
+                    checked={selected.has(item.path)}
+                    onToggle={() => togglePath(item.path)}
+                  />
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       ) : null}
 

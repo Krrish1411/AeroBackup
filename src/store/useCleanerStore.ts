@@ -71,6 +71,7 @@ export const useCleanerStore = create<CleanerStoreState>((set, get) => ({
     if (scanResult) {
       for (const f of scanResult.largestFiles) sizeMap.set(f.path, f.sizeBytes);
       for (const f of scanResult.oldApks) sizeMap.set(f.path, f.sizeBytes);
+      for (const f of scanResult.whatsappSentFiles) sizeMap.set(f.path, f.sizeBytes);
     }
     for (const g of duplicateGroups) {
       for (const p of g.paths) sizeMap.set(p, g.sizeBytes);

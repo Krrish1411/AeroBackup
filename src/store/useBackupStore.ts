@@ -132,7 +132,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
           done: true,
         },
       });
-      toast.success('Backup archive created and verified.');
+      toast.success('Backup archive saved! Tap Verify Now to run a full integrity check.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Backup failed';
       const cancelled = msg.toLowerCase().includes('cancel');

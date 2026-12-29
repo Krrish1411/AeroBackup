@@ -105,7 +105,7 @@ export const aeroBridge = {
         fileName: request.outputFileName,
         filePath: `/storage/emulated/0/AeroBackup/${request.outputFileName}`,
         createdUnixMs: manifest.createdUnixMs || Date.now(),
-        verified: true,
+        verified: false,
       });
     } finally {
       await AndroidData.cleanupStaging({ jobId }).catch(() => undefined);

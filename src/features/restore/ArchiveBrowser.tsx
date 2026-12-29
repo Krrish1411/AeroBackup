@@ -55,6 +55,20 @@ export function ArchiveBrowser({
 
   const visibleEntries = filtered.slice(0, visibleCount);
   const remaining = Math.max(0, filtered.length - visibleEntries.length);
+  const allFilteredSelected =
+    filtered.length > 0 && filtered.every((entry) => selected.has(entry.archivePath));
+
+  const toggleSelectFiltered = () => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allFilteredSelected) {
+        for (const entry of filtered) next.delete(entry.archivePath);
+      } else {
+        for (const entry of filtered) next.add(entry.archivePath);
+      }
+      return next;
+    });
+  };
 
   const togglePath = (path: string) => {
     setSelected((prev) => {
@@ -134,6 +148,15 @@ export function ArchiveBrowser({
             </button>
           );
         })}
+        {filtered.length > 0 ? (
+          <button
+            type="button"
+            onClick={toggleSelectFiltered}
+            className="min-h-[36px] cursor-pointer rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--accent)] active:scale-[0.97]"
+          >
+            {allFilteredSelected ? 'Clear Selection' : 'Select All Filtered'}
+          </button>
+        ) : null}
       </div>
 
       {hasApks && isTier2 ? (
@@ -212,25 +235,30 @@ export function ArchiveBrowser({
         </button>
       ) : null}
 
-      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] flex flex-col gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 sm:flex-row md:bottom-4">
-        <button
-          type="button"
-          disabled={restoring || selected.size === 0}
-          onClick={() => onRestoreSelected(Array.from(selected), silentInstall)}
-          className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-          style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-        >
-          <FolderDown className="h-4 w-4" strokeWidth={2} />
-          <span>Restore Selected ({selected.size})</span>
-        </button>
-        <button
-          type="button"
-          disabled={restoring || entries.length === 0}
-          onClick={() => onRestoreAll(silentInstall)}
-          className="min-h-[44px] flex-1 cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Restore All ({entries.length})
-        </button>
+      <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 md:bottom-4">
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            disabled={restoring || selected.size === 0}
+            onClick={() => onRestoreSelected(Array.from(selected), silentInstall)}
+            className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+          >
+            <FolderDown className="h-4 w-4" strokeWidth={2} />
+            <span>Restore Selected ({selected.size})</span>
+          </button>
+          <button
+            type="button"
+            disabled={restoring || entries.length === 0}
+            onClick={() => onRestoreAll(silentInstall)}
+            className="min-h-[44px] flex-1 cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Restore All ({entries.length})
+          </button>
+        </div>
+        <p className="text-center text-[11px] text-[var(--ink-muted)]">
+          Files restore to Internal Storage/AeroBackup/Restored/
+        </p>
       </div>
     </section>
   );

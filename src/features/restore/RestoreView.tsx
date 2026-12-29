@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { toast } from 'sonner';
-import { Archive, FileSearch, ShieldCheck, ShieldX } from 'lucide-react';
+import { Archive, FileSearch, ShieldCheck, ShieldX, Trash2 } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
 import type { ArchiveManifest, ArchiveSummary } from '../../bridge/types';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -39,6 +39,11 @@ export default function RestoreView() {
       setManifest(null);
       toast.error(err instanceof Error ? err.message : 'Failed to inspect archive');
     }
+  }, []);
+
+  const refreshLocalArchives = useCallback(async () => {
+    const list = await aeroBridge.listLocalArchives();
+    setArchives(list);
   }, []);
 
   useEffect(() => {
@@ -94,28 +99,72 @@ export default function RestoreView() {
     }
   };
 
+  const handleOpenOtherArchive = async () => {
+    if (aeroBridge.isNativeAndroid()) {
+      try {
+        const res = await aeroBridge.pickExternalArchive();
+        if (!res.cancelled && res.filePath) {
+          toast.success(`Opened ${res.fileName ?? 'archive'} (ABK1 header OK).`);
+          void openArchive(res.filePath);
+        }
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Failed to open archive');
+      }
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
+  const handleDeleteArchive = async () => {
+    if (!activePath) return;
+    const fileName = activePath.split('/').pop() ?? activePath;
+    if (!window.confirm(`Delete ${fileName} permanently?`)) return;
+    try {
+      await aeroBridge.deleteArchive(activePath);
+      setActivePath(null);
+      setManifest(null);
+      setVerifyState('idle');
+      await refreshLocalArchives();
+      toast.success(`Deleted ${fileName}.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete archive');
+    }
+  };
+
   const handleRestore = async (paths: string[], silentApkInstall: boolean) => {
     if (!activePath) return;
+    const restoreRoot = '/storage/emulated/0/AeroBackup/Restored';
     setRestoring(true);
     try {
       const count = await aeroBridge.extractEntries(
         activePath,
         paths,
-        '/storage/emulated/0/AeroBackup/Restored'
+        restoreRoot
       );
-      if (silentApkInstall) {
-        const apkPaths = paths
-          .filter((p) => p.toLowerCase().endsWith('.apk'))
-          .map((p) => `/storage/emulated/0/AeroBackup/Restored/${p}`);
-        if (apkPaths.length > 0) {
-          const installRes = await aeroBridge.batchInstallApksSilent(apkPaths);
-          toast.success(
-            `Restored ${count} ${count === 1 ? 'file' : 'files'} · Installed ${installRes.installed}/${apkPaths.length} APKs via Shizuku.`
-          );
-          return;
+      const notes: string[] = [];
+      const hasAppData = paths.some((p) => p.startsWith('android_ext/'));
+      if (hasAppData && tierStatus?.activeTier === 2) {
+        const restored = await aeroBridge
+          .restoreAppDataFolders(restoreRoot)
+          .catch(() => ({ restoredBuckets: 0 }));
+        if (restored.restoredBuckets > 0) {
+          notes.push(`${restored.restoredBuckets} app data buckets restored`);
         }
       }
-      toast.success(`Restored ${count} ${count === 1 ? 'file' : 'files'}.`);
+      const apkPaths = paths
+        .filter((p) => p.toLowerCase().endsWith('.apk'))
+        .map((p) => `${restoreRoot}/${p}`);
+      if (silentApkInstall && apkPaths.length > 0) {
+        const installRes = await aeroBridge.batchInstallApksSilent(apkPaths);
+        notes.push(`Installed ${installRes.installed}/${apkPaths.length} APKs via Shizuku`);
+      } else if (!silentApkInstall && apkPaths.length === 1) {
+        await aeroBridge.promptInstallApk(apkPaths[0]).catch(() => undefined);
+      }
+      if (paths.some((p) => p.toLowerCase().endsWith('contacts.vcf'))) {
+        notes.push('Tap contacts.vcf in your file manager to import contacts');
+      }
+      const baseMsg = `Restored ${count} ${count === 1 ? 'file' : 'files'} to Internal Storage/AeroBackup/Restored/`;
+      toast.success(notes.length > 0 ? `${baseMsg} · ${notes.join(' · ')}` : baseMsg);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Restore cancelled or failed');
     } finally {
@@ -142,7 +191,7 @@ export default function RestoreView() {
           />
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => void handleOpenOtherArchive()}
             className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 text-xs font-semibold active:scale-[0.97]"
           >
             <FileSearch className="h-4 w-4" strokeWidth={1.75} />
@@ -206,20 +255,30 @@ export default function RestoreView() {
               </span>
             </div>
 
-            <button
-              type="button"
-              disabled={verifyState === 'verifying'}
-              onClick={() => void handleVerify()}
-              className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] disabled:opacity-50"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-            >
-              <ShieldCheck className="h-4 w-4" strokeWidth={2} />
-              <span>
-                {verifyState === 'verifying'
-                  ? 'Verifying BLAKE3 Checksums…'
-                  : 'Verify Integrity (BLAKE3)'}
-              </span>
-            </button>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <button
+                type="button"
+                disabled={verifyState === 'verifying'}
+                onClick={() => void handleVerify()}
+                className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] disabled:opacity-50"
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+              >
+                <ShieldCheck className="h-4 w-4" strokeWidth={2} />
+                <span>
+                  {verifyState === 'verifying'
+                    ? 'Verifying BLAKE3 Checksums…'
+                    : 'Verify Integrity (BLAKE3)'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDeleteArchive()}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--status-danger)] active:scale-[0.98]"
+              >
+                <Trash2 className="h-4 w-4" strokeWidth={2} />
+                <span>Delete Archive</span>
+              </button>
+            </div>
           </section>
 
           <ArchiveBrowser
