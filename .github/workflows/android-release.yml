@@ -69,6 +69,7 @@ jobs:
         working-directory: core/aerobackup-core
         env:
           ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
           CMAKE_GENERATOR: Ninja
           CMAKE_POLICY_VERSION_MINIMUM: "3.5"
         run: |
@@ -76,7 +77,7 @@ jobs:
           if [ "${{ inputs.build_jxl || 'true' }}" = "true" ]; then
             FEATURES="android-jni,jxl-vendored"
           fi
-          cargo ndk -p 24 -t arm64-v8a -t armeabi-v7a -o ../../android/app/src/main/jniLibs build --release --features "$FEATURES"
+          cargo ndk --platform 24 -t arm64-v8a -t armeabi-v7a -o ../../android/app/src/main/jniLibs build --release --features "$FEATURES"
 
       - name: Install npm dependencies and run web gates
         run: |
