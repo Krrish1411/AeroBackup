@@ -31,7 +31,10 @@ export interface AppStoreState {
   activeTab: AppTab;
   onboardingDone: boolean;
   tierStatus: AccessTierStatus | null;
+  selectedArchivePath: string | null;
   setActiveTab: (tab: AppTab) => void;
+  openArchiveInRestore: (archivePath: string) => void;
+  clearSelectedArchive: () => void;
   completeOnboarding: () => void;
   refreshTierStatus: () => Promise<void>;
 }
@@ -40,8 +43,14 @@ export const useAppStore = create<AppStoreState>((set) => ({
   activeTab: 'dashboard',
   onboardingDone: loadOnboardingDone(),
   tierStatus: null,
+  selectedArchivePath: null,
 
   setActiveTab: (activeTab) => set({ activeTab }),
+
+  openArchiveInRestore: (archivePath) =>
+    set({ selectedArchivePath: archivePath, activeTab: 'restore' }),
+
+  clearSelectedArchive: () => set({ selectedArchivePath: null }),
 
   completeOnboarding: () => {
     saveOnboardingDone(true);
