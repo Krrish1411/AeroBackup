@@ -4,6 +4,8 @@ import { KpiNumber } from '../../components/ui/KpiNumber';
 import { SlidingTabs } from '../../components/ui/SlidingTabs';
 import { formatBytes } from '../../lib/formatBytes';
 import { useCleanerStore } from '../../store/useCleanerStore';
+import { DuplicateHunterTab } from './components/DuplicateHunterTab';
+import { SmartJunkTab } from './components/SmartJunkTab';
 import { CategoryBarChart, StorageDonutChart } from './components/StorageCharts';
 
 const CLEANER_TABS = [
@@ -18,7 +20,6 @@ export default function CleanerHubView() {
   const [tab, setTab] = useState<CleanerTabId>('overview');
 
   const scanResult = useCleanerStore((s) => s.scanResult);
-  const duplicateGroups = useCleanerStore((s) => s.duplicateGroups);
   const selectedPaths = useCleanerStore((s) => s.selectedPathsForPurge);
   const isScanning = useCleanerStore((s) => s.isScanning);
   const runFullScan = useCleanerStore((s) => s.runFullScan);
@@ -112,21 +113,9 @@ export default function CleanerHubView() {
           </section>
         </div>
       ) : tab === 'duplicates' ? (
-        <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-          <p className="text-sm font-semibold">
-            Exact Duplicates ({duplicateGroups.length} groups)
-          </p>
-          <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-            Interactive duplicate hunter list & one-tap keep-one selection land in Phase 21.
-          </p>
-        </section>
+        <DuplicateHunterTab />
       ) : (
-        <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-          <p className="text-sm font-semibold">Smart Junk & Large Files</p>
-          <p className="mt-1 text-xs text-[var(--ink-secondary)]">
-            Largest files, old APKs, empty folders, and WhatsApp/Telegram tabs land in Phase 21.
-          </p>
-        </section>
+        <SmartJunkTab scanResult={scanResult} />
       )}
 
       {selectedPaths.size > 0 ? (
