@@ -95,6 +95,7 @@ class SystemRestorePlugin : Plugin() {
         val restoreContacts = call.getBoolean("restoreContacts", false) ?: false
         val restoreCalls = call.getBoolean("restoreCalls", false) ?: false
         val restoreCalendar = call.getBoolean("restoreCalendar", false) ?: false
+        val restoreSms = call.getBoolean("restoreSms", false) ?: false
         val restoreMediaInPlace = call.getBoolean("restoreMediaInPlace", true) ?: true
         val cleanupStaging = call.getBoolean("cleanupStaging", true) ?: true
 
@@ -116,6 +117,10 @@ class SystemRestorePlugin : Plugin() {
             var contactsSkipped = 0
             var callLogsInserted = 0
             var calendarInserted = 0
+            var smsSupported = true
+            var smsRestored = 0
+            var smsSkipped = 0
+            var smsReason: String? = null
             var mediaRestored = 0
             var mediaSkipped = 0
             var mediaScanned = 0
@@ -138,6 +143,16 @@ class SystemRestorePlugin : Plugin() {
                 val calJson = File(stagingDir, "meta/calendar_events.json")
                 if (calJson.exists()) {
                     calendarInserted = CalendarCollector.restoreCalendarEventsFromJson(context, calJson)
+                }
+            }
+            if (restoreSms) {
+                val smsJson = File(stagingDir, "meta/sms_threads.json")
+                if (smsJson.exists()) {
+                    val smsRes = SmsRestoreEngine.restore(smsJson)
+                    smsSupported = smsRes.supported
+                    smsRestored = smsRes.restored
+                    smsSkipped = smsRes.skipped
+                    smsReason = smsRes.reason
                 }
             }
             if (restoreMediaInPlace) {
@@ -174,6 +189,10 @@ class SystemRestorePlugin : Plugin() {
                 put("contactsSkipped", contactsSkipped)
                 put("callLogsInserted", callLogsInserted)
                 put("calendarInserted", calendarInserted)
+                put("smsSupported", smsSupported)
+                put("smsRestored", smsRestored)
+                put("smsSkipped", smsSkipped)
+                if (!smsReason.isNullOrBlank()) put("smsReason", smsReason)
                 put("mediaRestored", mediaRestored)
                 put("mediaSkipped", mediaSkipped)
                 put("mediaScanned", mediaScanned)

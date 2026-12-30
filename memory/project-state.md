@@ -58,8 +58,8 @@
 - **[x] NEON FINAL RELEASE AUDIT CHECKPOINT #6 (Score: 97/100 — FULL GO, commit d9e3bbb)**
 
 ### 95+/100 Surgical Hardening Pass (`0.2.0-beta.1` prep, local commits until Phase 6)
-- [x] Phase 1: Core Rust Engine — `XChaCha20-Poly1305` + Argon2id encryption, compact base64 chunk index (backward-compatible), bounded min-heap scanner RAM, exact WhatsApp path-segment filter, Folder Mode `mtime_ms` restore, 32 MiB JXL cap (`22/22` Rust tests green)
-- [ ] Phase 2: Android Native Backup & Restore Completeness
+- [x] Phase 1: Core Rust Engine — `XChaCha20-Poly1305` + Argon2id encryption, compact base64 chunk index (backward-compatible), bounded min-heap scanner RAM, exact WhatsApp path-segment filter, Folder Mode `mtime_ms` restore, 32 MiB JXL cap (`commit: 93c9886`, `22/22` Rust tests green)
+- [x] Phase 2: Android Native Backup & Restore Completeness — JNI passphrase wiring + `MediaScannerConnection` cleanup (`AeroCoreArgs.kt`), `purged/` + true `skip`/`rename` SHA-256 restore, email-only contacts + vCard 3.0 escaping + tail-10 dedup, `body`-last SMS parser + `SmsRestoreEngine.kt`, sequential `CountDownLatch` APK queue, Shizuku `chown`/`restorecon`, `ConcurrentHashMap` multi-job service (`check:lines` green; Gradle skipped locally — no Android SDK on host)
 - [ ] Phase 3: Android External Picker Cache Hygiene & USB Link Security + Streaming Hardening
 - [ ] Phase 4: Frontend Bridge, Stores & Internal Feature Interconnectivity
 - [ ] Phase 5: UI/UX Polish, Dialog Accessibility & Honest Tier 1/Tier 2 Copy

@@ -7,16 +7,28 @@ import android.content.pm.PackageInstaller
 import android.os.Build
 import java.io.File
 import java.io.FileInputStream
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Tier 1 Split-APK installer using Android `PackageInstaller.Session`.
- * Groups `base.apk` + `split_*.apk` per parent package folder and streams bytes
- * directly into the OS session before commit.
+ * Groups `base.apk` + `split_*.apk` per parent package folder and awaits each
+ * OS install confirmation sequentially via `CountDownLatch`.
  */
 object SplitApkInstaller {
     private const val IO_BUF = 64 * 1024
+    private const val INSTALL_TIMEOUT_SECS = 90L
     private val reqCounter = AtomicInteger(5100)
+    private val pendingLatches = ConcurrentHashMap<Int, CountDownLatch>()
+    private val sessionResults = ConcurrentHashMap<Int, Boolean>()
+
+    fun notifySessionComplete(sessionId: Int, status: Int) {
+        if (sessionId == -1) return
+        sessionResults[sessionId] = status == PackageInstaller.STATUS_SUCCESS
+        pendingLatches.remove(sessionId)?.countDown()
+    }
 
     fun groupApkFilesByBundle(apkPaths: List<String>): List<List<File>> {
         val grouped = LinkedHashMap<String, MutableList<File>>()
@@ -60,7 +72,11 @@ object SplitApkInstaller {
                         session.fsync(out)
                     }
                 }
-                val callbackIntent = Intent(context, ApkInstallReceiver::class.java)
+                val latch = CountDownLatch(1)
+                pendingLatches[sessionId] = latch
+                val callbackIntent = Intent(context, ApkInstallReceiver::class.java).apply {
+                    putExtra(PackageInstaller.EXTRA_SESSION_ID, sessionId)
+                }
                 val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
                 } else {
@@ -73,9 +89,17 @@ object SplitApkInstaller {
                     flags
                 )
                 session.commit(pending.intentSender)
-                true
-            } finally {
                 session.close()
+                latch.await(INSTALL_TIMEOUT_SECS, TimeUnit.SECONDS)
+                val ok = sessionResults.remove(sessionId) ?: false
+                pendingLatches.remove(sessionId)
+                ok
+            } finally {
+                try {
+                    session.close()
+                } catch (_: Exception) {
+                    // Already closed before awaiting confirmation.
+                }
             }
         } catch (_: Exception) {
             if (sessionId != -1) {

@@ -6,12 +6,13 @@ import java.io.FileOutputStream
 import java.io.OutputStreamWriter
 
 /**
- * Parses `content query --uri content://sms --projection address:body:date:type:read:thread_id`
- * output (via Shizuku Tier 2) into streaming JSON for Play Protect compatibility.
+ * Parses `content query --uri content://sms --projection _id:address:date:type:read:thread_id:body`
+ * output (via Shizuku Tier 2) into streaming JSON. `body` is placed LAST so commas/keywords inside
+ * message bodies never corrupt field parsing.
  */
 object ShizukuSmsCollector {
     private val ROW_PREFIX = Regex("""^Row:\s+\d+\s+""")
-    private val FIELD_KEYS = listOf("address", "body", "date", "type", "read", "thread_id")
+    private val PREFIX_KEYS = listOf("_id", "address", "date", "type", "read", "thread_id")
 
     private fun parseRow(content: String): MutableMap<String, String> {
         val map = mutableMapOf(
@@ -22,20 +23,28 @@ object ShizukuSmsCollector {
             "read" to "1",
             "thread_id" to "0"
         )
+        val bodyIdx = content.indexOf(", body=")
+        val head = if (bodyIdx >= 0) content.substring(0, bodyIdx) else content
+        if (bodyIdx >= 0) {
+            val rawBody = content.substring(bodyIdx + ", body=".length)
+            map["body"] = if (rawBody == "NULL") "" else rawBody
+        }
+
         val positions = ArrayList<Triple<String, Int, Int>>()
-        for (key in FIELD_KEYS) {
-            val token = if (key == FIELD_KEYS.first()) "$key=" else ", $key="
-            val idx = content.indexOf(token)
+        var searchFrom = 0
+        for (key in PREFIX_KEYS) {
+            val token = if (positions.isEmpty()) "$key=" else ", $key="
+            val idx = head.indexOf(token, searchFrom)
             if (idx >= 0) {
                 positions.add(Triple(key, idx, idx + token.length))
+                searchFrom = idx + token.length
             }
         }
-        positions.sortBy { it.second }
         for (i in positions.indices) {
             val (key, _, valueStart) = positions[i]
-            val valueEnd = if (i + 1 < positions.size) positions[i + 1].second else content.length
+            val valueEnd = if (i + 1 < positions.size) positions[i + 1].second else head.length
             if (valueEnd >= valueStart) {
-                val raw = content.substring(valueStart, valueEnd)
+                val raw = head.substring(valueStart, valueEnd)
                 map[key] = if (raw == "NULL") "" else raw
             }
         }

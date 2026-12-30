@@ -16,6 +16,7 @@ class ApkInstallReceiver : BroadcastReceiver() {
             PackageInstaller.EXTRA_STATUS,
             PackageInstaller.STATUS_FAILURE
         )
+        val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             val confirmIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
@@ -28,9 +29,13 @@ class ApkInstallReceiver : BroadcastReceiver() {
                 try {
                     context.startActivity(confirmIntent)
                 } catch (_: Exception) {
-                    // Ignore if host cannot launch confirmation activity.
+                    SplitApkInstaller.notifySessionComplete(sessionId, PackageInstaller.STATUS_FAILURE)
                 }
+            } else {
+                SplitApkInstaller.notifySessionComplete(sessionId, PackageInstaller.STATUS_FAILURE)
             }
+        } else {
+            SplitApkInstaller.notifySessionComplete(sessionId, status)
         }
     }
 }

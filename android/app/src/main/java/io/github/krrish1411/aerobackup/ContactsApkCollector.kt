@@ -32,6 +32,13 @@ object ContactsApkCollector {
         var note: String = ""
     )
 
+    private fun escapeVcard(value: String): String = value
+        .replace("\\", "\\\\")
+        .replace("\r\n", "\\n")
+        .replace("\n", "\\n")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+
     fun exportContacts(context: Context, outJsonFile: File, outVcfFile: File): Int {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
             != PackageManager.PERMISSION_GRANTED
@@ -39,6 +46,24 @@ object ContactsApkCollector {
             return 0
         }
         val contactsMap = LinkedHashMap<Long, RichContact>()
+        // Seed from Contacts.CONTENT_URI first so email-only contacts are never dropped.
+        context.contentResolver.query(
+            ContactsContract.Contacts.CONTENT_URI,
+            arrayOf(
+                ContactsContract.Contacts._ID,
+                ContactsContract.Contacts.DISPLAY_NAME
+            ),
+            null,
+            null,
+            "${ContactsContract.Contacts.DISPLAY_NAME} ASC"
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                val name = cursor.getString(1) ?: ""
+                contactsMap.getOrPut(id) { RichContact(id = id, name = name) }
+            }
+        }
+
         context.contentResolver.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
             arrayOf(
@@ -124,11 +149,11 @@ object ContactsApkCollector {
                     if (c.note.isNotBlank()) json.name("note").value(c.note)
                     json.endObject()
 
-                    vcf.write("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${c.name}\r\n")
+                    vcf.write("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${escapeVcard(c.name)}\r\n")
                     for ((num, _) in c.phones) vcf.write("TEL;TYPE=CELL:$num\r\n")
-                    for (email in c.emails) vcf.write("EMAIL:$email\r\n")
-                    if (c.org.isNotBlank()) vcf.write("ORG:${c.org}\r\n")
-                    if (c.note.isNotBlank()) vcf.write("NOTE:${c.note}\r\n")
+                    for (email in c.emails) vcf.write("EMAIL:${escapeVcard(email)}\r\n")
+                    if (c.org.isNotBlank()) vcf.write("ORG:${escapeVcard(c.org)}\r\n")
+                    if (c.note.isNotBlank()) vcf.write("NOTE:${escapeVcard(c.note)}\r\n")
                     vcf.write("END:VCARD\r\n")
                 }
                 json.endArray()

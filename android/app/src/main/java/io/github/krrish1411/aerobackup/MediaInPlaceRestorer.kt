@@ -6,6 +6,7 @@ import android.os.Environment
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.security.MessageDigest
 
 /**
  * Moves extracted archive media/files back into their original `/storage/emulated/0/...` folders,
@@ -21,8 +22,24 @@ object MediaInPlaceRestorer {
         "downloads/",
         "recordings/",
         "custom/",
-        "whatsapp/"
+        "whatsapp/",
+        "purged/"
     )
+
+    private fun sha256(file: File): ByteArray? = try {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buf)
+                if (read <= 0) break
+                digest.update(buf, 0, read)
+            }
+        }
+        digest.digest()
+    } catch (_: Exception) {
+        null
+    }
 
     private fun resolveTarget(storageRoot: File, archivePath: String): File? {
         val normalized = archivePath.replace('\\', '/').trimStart('/')
@@ -97,13 +114,21 @@ object MediaInPlaceRestorer {
             val finalTarget = when {
                 !initialTarget.exists() -> initialTarget
                 policy == "overwrite" -> initialTarget
-                policy == "rename" -> uniqueRenameTarget(initialTarget)
-                else -> {
-                    if (initialTarget.length() == src.length()) {
+                policy == "rename" -> {
+                    val targetHash = if (initialTarget.length() == src.length()) sha256(initialTarget) else null
+                    val srcHash = if (targetHash != null) sha256(src) else null
+                    val sameContent = targetHash != null && srcHash != null &&
+                        MessageDigest.isEqual(targetHash, srcHash)
+                    if (sameContent) {
                         skipped += 1
                         continue
                     }
                     uniqueRenameTarget(initialTarget)
+                }
+                else -> {
+                    // Explicit "skip" policy: never copy or rename over an existing file.
+                    skipped += 1
+                    continue
                 }
             }
 

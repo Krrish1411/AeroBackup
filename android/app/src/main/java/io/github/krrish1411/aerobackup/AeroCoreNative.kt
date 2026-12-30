@@ -49,17 +49,22 @@ object AeroCoreNative {
     ): String
 
     @JvmStatic
-    external fun nativeInspectArchive(archivePath: String): String
+    external fun nativeInspectArchive(archivePath: String, passphrase: String): String
 
     @JvmStatic
-    external fun nativeVerifyArchive(jobId: String, archivePath: String): String
+    external fun nativeVerifyArchive(
+        jobId: String,
+        archivePath: String,
+        passphrase: String
+    ): String
 
     @JvmStatic
     external fun nativeExtractEntries(
         jobId: String,
         archivePath: String,
         selectedJson: String,
-        destDir: String
+        destDir: String,
+        passphrase: String
     ): String
 
     @JvmStatic

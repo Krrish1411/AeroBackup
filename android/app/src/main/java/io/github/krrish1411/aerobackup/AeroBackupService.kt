@@ -32,7 +32,7 @@ class AeroBackupService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_CANCEL -> {
-                val jobId = activeJobId ?: intent.getStringExtra(EXTRA_JOB_ID)
+                val jobId = intent.getStringExtra(EXTRA_JOB_ID) ?: activeJobs.keys.firstOrNull()
                 if (!jobId.isNullOrEmpty() && AeroCoreNative.isLoaded) {
                     cancelExecutor.execute {
                         AeroCoreNative.nativeCancelJob(jobId)
@@ -43,7 +43,7 @@ class AeroBackupService : Service() {
             ACTION_START -> {
                 val jobId = intent.getStringExtra(EXTRA_JOB_ID) ?: "job-${System.currentTimeMillis()}"
                 val title = intent.getStringExtra(EXTRA_TITLE) ?: "AeroBackup working…"
-                activeJobId = jobId
+                activeJobs[jobId] = title
                 val notification = buildNotification(title, 0, jobId)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     startForeground(
@@ -61,16 +61,19 @@ class AeroBackupService : Service() {
                         try {
                             task()
                         } finally {
-                            if (activeJobId == jobId) {
-                                activeJobId = null
+                            activeJobs.remove(jobId)
+                            if (activeJobs.isEmpty()) {
+                                stopForeground(STOP_FOREGROUND_REMOVE)
+                                stopSelf()
                             }
-                            stopForeground(STOP_FOREGROUND_REMOVE)
-                            stopSelf(startId)
                         }
                     }
                 } else {
-                    stopForeground(STOP_FOREGROUND_REMOVE)
-                    stopSelf(startId)
+                    activeJobs.remove(jobId)
+                    if (activeJobs.isEmpty()) {
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf(startId)
+                    }
                 }
             }
         }
@@ -132,8 +135,7 @@ class AeroBackupService : Service() {
         const val EXTRA_JOB_ID = "extra_job_id"
         const val EXTRA_TITLE = "extra_title"
 
-        @Volatile
-        private var activeJobId: String? = null
+        private val activeJobs = java.util.concurrent.ConcurrentHashMap<String, String>()
 
         private val pendingTasks = java.util.concurrent.ConcurrentHashMap<String, () -> Unit>()
 
@@ -152,7 +154,7 @@ class AeroBackupService : Service() {
         }
 
         fun updateNotificationProgress(context: Context, jobId: String, title: String, percent: Int) {
-            if (activeJobId != jobId) return
+            if (!activeJobs.containsKey(jobId)) return
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             val cancelIntent = Intent(context, AeroBackupService::class.java).apply {
                 action = ACTION_CANCEL

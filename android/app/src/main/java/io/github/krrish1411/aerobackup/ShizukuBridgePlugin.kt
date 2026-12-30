@@ -171,6 +171,7 @@ class ShizukuBridgePlugin : Plugin() {
                         arrayOf("sh", "-c", """[ -d "$1" ] && cp -r "$1" "$2"""", "_", src, dest.absolutePath)
                     )
                     if (code == 0 && dest.exists()) {
+                        var foundFiles = 0
                         dest.walkTopDown().filter { it.isFile }.forEach { f ->
                             val rel = f.relativeTo(stageRoot).path
                             entries.put(JSONObject().apply {
@@ -178,8 +179,13 @@ class ShizukuBridgePlugin : Plugin() {
                                 put("archive_path", "android_ext/$rel")
                                 put("category", "app_data")
                             })
+                            foundFiles += 1
+                        }
+                        if (foundFiles == 0) {
+                            dest.deleteRecursively()
                         }
                     } else {
+                        dest.deleteRecursively()
                         skipped += 1
                     }
                 }
@@ -211,9 +217,27 @@ class ShizukuBridgePlugin : Plugin() {
             for (sub in listOf("data", "obb")) {
                 val subDir = File(extRoot, sub)
                 if (!subDir.exists()) continue
-                val dest = "/storage/emulated/0/Android/$sub"
-                val (code, _) = runShizukuShell(arrayOf("cp", "-r", "${subDir.absolutePath}/.", dest))
-                if (code == 0) restored += 1
+                val pkgDirs = subDir.listFiles { f -> f.isDirectory && f.name.matches(SAFE_PKG_REGEX) }
+                    ?: continue
+                for (pkgDir in pkgDirs) {
+                    val pkg = pkgDir.name
+                    val dest = "/storage/emulated/0/Android/$sub/$pkg"
+                    val (code, _) = runShizukuShell(
+                        arrayOf("sh", "-c", """mkdir -p "$2" && cp -r "$1/." "$2"""", "_", pkgDir.absolutePath, dest)
+                    )
+                    if (code == 0) {
+                        val uid = try {
+                            context.packageManager.getApplicationInfo(pkg, 0).uid
+                        } catch (_: Exception) {
+                            -1
+                        }
+                        if (uid > 0) {
+                            runShizukuShell(arrayOf("chown", "-R", "$uid:$uid", dest))
+                        }
+                        runShizukuShell(arrayOf("restorecon", "-RF", dest))
+                        restored += 1
+                    }
+                }
             }
             call.resolve(JSObject().put("restoredBuckets", restored))
         }
@@ -241,7 +265,7 @@ class ShizukuBridgePlugin : Plugin() {
                     "--uri",
                     "content://sms",
                     "--projection",
-                    "address:body:date:type:read:thread_id"
+                    "_id:address:date:type:read:thread_id:body"
                 )
             )
             val entries = JSONArray()

@@ -116,7 +116,7 @@ class AeroCorePlugin : Plugin() {
                     }
                     if (AeroCoreNative.isLoaded) {
                         try {
-                            val obj = JSONObject(AeroCoreNative.nativeInspectArchive(file.absolutePath))
+                            val obj = JSONObject(AeroCoreNative.nativeInspectArchive(file.absolutePath, ""))
                             val data = if (obj.optBoolean("ok", false)) obj.optJSONObject("data") else null
                             if (data != null) {
                                 item.put("archiveId", data.optString("archive_id", file.name))
@@ -148,7 +148,9 @@ class AeroCorePlugin : Plugin() {
         val jobId = call.getString("jobId") ?: "backup-${System.currentTimeMillis()}"
         val entriesJson = call.getString("entriesJson") ?: "[]"
         val fileName = call.getString("outputFileName") ?: "AeroBackup-${System.currentTimeMillis()}.aerobackup"
-        val optionsJson = call.getString("optionsJson") ?: "{}"
+        val rawOptionsJson = call.getString("optionsJson") ?: "{}"
+        val passphrase = call.getString("passphrase")
+        val optionsJson = AeroCoreArgs.injectPassphrase(rawOptionsJson, passphrase)
         val outputPath = File(archiveDir(), fileName).absolutePath
 
         emitProgress(jobId, "packing", fileName, 1, false)
@@ -174,8 +176,9 @@ class AeroCorePlugin : Plugin() {
             call.reject("archivePath is required")
             return
         }
+        val passphrase = call.getString("passphrase") ?: ""
         ioExecutor.execute {
-            resolveNativeOrReject(call, AeroCoreNative.nativeInspectArchive(path))
+            resolveNativeOrReject(call, AeroCoreNative.nativeInspectArchive(path, passphrase))
         }
     }
 
@@ -188,6 +191,7 @@ class AeroCorePlugin : Plugin() {
             call.reject("archivePath is required")
             return
         }
+        val passphrase = call.getString("passphrase") ?: ""
         emitProgress(jobId, "verifying", path, 1, false)
         AeroBackupService.enqueueJob(context, jobId, "Verifying archive integrity") {
             val raw = AeroCoreProgressPoller.withPolling(
@@ -196,7 +200,7 @@ class AeroCorePlugin : Plugin() {
                 "Verifying archive integrity",
                 ::notifyListeners
             ) {
-                AeroCoreNative.nativeVerifyArchive(jobId, path)
+                AeroCoreNative.nativeVerifyArchive(jobId, path, passphrase)
             }
             emitFinalProgress(jobId, path, raw)
             resolveNativeOrReject(call, raw)
@@ -210,6 +214,7 @@ class AeroCorePlugin : Plugin() {
         val path = call.getString("archivePath")
         val selectedJson = call.getString("selectedJson") ?: "[]"
         val destDir = call.getString("destDir") ?: DEFAULT_RESTORE_DIR
+        val passphrase = call.getString("passphrase") ?: ""
         if (path.isNullOrBlank()) {
             call.reject("archivePath is required")
             return
@@ -222,7 +227,7 @@ class AeroCorePlugin : Plugin() {
                 "Restoring files from archive",
                 ::notifyListeners
             ) {
-                AeroCoreNative.nativeExtractEntries(jobId, path, selectedJson, destDir)
+                AeroCoreNative.nativeExtractEntries(jobId, path, selectedJson, destDir, passphrase)
             }
             emitFinalProgress(jobId, destDir, raw)
             resolveNativeOrReject(call, raw)
@@ -258,36 +263,7 @@ class AeroCorePlugin : Plugin() {
             return
         }
         ioExecutor.execute {
-            var purgedCount = 0
-            var reclaimedBytes = 0L
-            val failed = JSArray()
-            val safeRoot = File("/storage/emulated/0").canonicalPath + File.separator
-            for (i in 0 until paths.length()) {
-                val p = paths.optString(i, "")
-                if (p.isBlank()) continue
-                val f = File(p)
-                val canonical = try {
-                    f.canonicalPath
-                } catch (_: Exception) {
-                    ""
-                }
-                if (!canonical.startsWith(safeRoot) || canonical.endsWith(".aerobackup", ignoreCase = true)) {
-                    failed.put(p)
-                    continue
-                }
-                val len = if (f.exists()) f.length() else 0L
-                if (f.exists() && f.delete()) {
-                    purgedCount += 1
-                    reclaimedBytes += len
-                } else {
-                    failed.put(p)
-                }
-            }
-            call.resolve(JSObject().apply {
-                put("purgedCount", purgedCount)
-                put("reclaimedBytes", reclaimedBytes)
-                put("failedPaths", failed)
-            })
+            call.resolve(AeroCoreArgs.deleteVerifiedPaths(context, paths))
         }
     }
 
