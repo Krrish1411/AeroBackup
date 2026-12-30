@@ -17,6 +17,11 @@
   --bg-canvas: #F6F7F9;
   --bg-surface: #FFFFFF;
   --bg-subtle: #ECEFF3;
+  --bg-tonal: #EEF2F6;
+  --bg-elevated: #FFFFFF;
+  --bg-warn-soft: #FEF3C7;
+  --bg-danger-soft: #FEE2E2;
+  --bg-success-soft: #DCFCE7;
   --border-subtle: #DCE1E8;
   --border-strong: #C3CBD6;
   --ink-primary: #11161F;
@@ -36,6 +41,11 @@
   --bg-canvas: #0C0E12;
   --bg-surface: #14181F;
   --bg-subtle: #1C222B;
+  --bg-tonal: #19202A;
+  --bg-elevated: #1E2633;
+  --bg-warn-soft: #2D2209;
+  --bg-danger-soft: #2E1215;
+  --bg-success-soft: #0C291E;
   --border-subtle: #262E3B;
   --border-strong: #364152;
   --ink-primary: #F2F5F9;
@@ -193,6 +203,21 @@ select {
 
 .aero-accordion > div {
   overflow: hidden;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border-subtle: #667085;
+    --border-strong: #11161F;
+    --ink-secondary: #1D2939;
+    --ink-muted: #344054;
+  }
+  .dark {
+    --border-subtle: #98A2B3;
+    --border-strong: #F2F5F9;
+    --ink-secondary: #E4E7EC;
+    --ink-muted: #D0D5DD;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
