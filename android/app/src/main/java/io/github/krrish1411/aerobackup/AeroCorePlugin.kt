@@ -150,7 +150,9 @@ class AeroCorePlugin : Plugin() {
         val fileName = call.getString("outputFileName") ?: "AeroBackup-${System.currentTimeMillis()}.aerobackup"
         val rawOptionsJson = call.getString("optionsJson") ?: "{}"
         val passphrase = call.getString("passphrase")
-        val optionsJson = AeroCoreArgs.injectPassphrase(rawOptionsJson, passphrase)
+        val baseArchivePath = call.getString("baseArchivePath")
+        val basePassphrase = call.getString("basePassphrase")
+        val optionsJson = AeroCoreArgs.injectCreateOptions(rawOptionsJson, passphrase, baseArchivePath, basePassphrase)
         val outputPath = File(archiveDir(), fileName).absolutePath
 
         emitProgress(jobId, "packing", fileName, 1, false)

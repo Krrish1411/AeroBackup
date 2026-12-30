@@ -21,3 +21,7 @@
 -keep class moe.shizuku.** { *; }
 -dontwarn rikka.shizuku.**
 -dontwarn moe.shizuku.**
+
+# AndroidX Biometric hardware prompt
+-keep class androidx.biometric.** { *; }
+-dontwarn androidx.biometric.**

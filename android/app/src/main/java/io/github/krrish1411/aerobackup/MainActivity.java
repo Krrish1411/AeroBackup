@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(UsbLinkPlugin.class);
         registerPlugin(SystemRestorePlugin.class);
         registerPlugin(DeviceUtilitiesPlugin.class);
+        registerPlugin(BiometricVaultPlugin.class);
         // Capacitor 8 SystemBars attaches its inset listener to decorView.
         // Never overwrite decorView's OnApplyWindowInsetsListener or call setPadding.
         super.onCreate(savedInstanceState);

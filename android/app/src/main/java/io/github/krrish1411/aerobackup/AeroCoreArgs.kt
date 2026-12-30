@@ -12,11 +12,25 @@ import java.io.File
  * with immediate MediaStore cache cleanup).
  */
 object AeroCoreArgs {
-    fun injectPassphrase(optionsJson: String, passphrase: String?): String {
-        if (passphrase.isNullOrEmpty()) return optionsJson
+    fun injectPassphrase(optionsJson: String, passphrase: String?): String =
+        injectCreateOptions(optionsJson, passphrase, null, null)
+
+    fun injectCreateOptions(
+        optionsJson: String,
+        passphrase: String?,
+        baseArchivePath: String?,
+        basePassphrase: String?
+    ): String {
+        if (passphrase.isNullOrEmpty() && baseArchivePath.isNullOrBlank()) return optionsJson
         return try {
             val obj = JSONObject(optionsJson)
-            obj.put("passphrase", passphrase)
+            if (!passphrase.isNullOrEmpty()) obj.put("passphrase", passphrase)
+            if (!baseArchivePath.isNullOrBlank()) {
+                obj.put("base_archive_path", baseArchivePath)
+                if (!basePassphrase.isNullOrBlank()) {
+                    obj.put("base_passphrase", basePassphrase)
+                }
+            }
             obj.toString()
         } catch (_: Exception) {
             optionsJson
