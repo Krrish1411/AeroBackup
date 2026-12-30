@@ -8,6 +8,8 @@ import { ALL_TIER1_CATEGORIES, useBackupStore } from '../../store/useBackupStore
 import { BACKUP_CATEGORIES } from './backupCategories';
 import { BackupEncryptionCard } from './BackupEncryptionCard';
 import { BackupSizeEstimate } from './BackupSizeEstimate';
+import { OffPhoneSafetyGate } from './OffPhoneSafetyGate';
+import { RecoveryCardSheet } from './RecoveryCardSheet';
 
 interface FactoryResetWizardProps {
   passphrase: string;
@@ -42,6 +44,7 @@ export function FactoryResetWizard({
   const [loginsChecked, setLoginsChecked] = useState(false);
   const [startedRun, setStartedRun] = useState(false);
   const [pwError, setPwError] = useState<string | null>(null);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
 
   const isAdvanced = tierStatus?.activeTier === 2;
 
@@ -273,15 +276,14 @@ export function FactoryResetWizard({
             </div>
           </div>
 
+          <OffPhoneSafetyGate
+            archiveFileName={lastArchive.fileName}
+            hasPassword={encryptEnabled && Boolean(passphrase)}
+            onOpenRecoveryCard={() => setRecoveryOpen(true)}
+            onOpenPcTransfer={() => setActiveTab('settings')}
+          />
+
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('settings')}
-              className="min-h-[48px] cursor-pointer rounded-2xl px-4 text-sm font-semibold active:scale-[0.98]"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-            >
-              Copy to PC
-            </button>
             <button
               type="button"
               onClick={() => openArchiveInRestore(lastArchive.filePath)}
@@ -291,6 +293,13 @@ export function FactoryResetWizard({
               <span>Verify Archive</span>
             </button>
           </div>
+
+          <RecoveryCardSheet
+            open={recoveryOpen}
+            onOpenChange={setRecoveryOpen}
+            archiveFileName={lastArchive.fileName}
+            passphrase={encryptEnabled ? passphrase : undefined}
+          />
         </div>
       ) : null}
     </section>

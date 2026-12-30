@@ -299,7 +299,7 @@ export default function BackupWizardView() {
         </>
       )}
 
-      <BackupProgressSheet />
+      <BackupProgressSheet passphrase={encryptEnabled ? passphrase : undefined} />
     </div>
   );
 }
