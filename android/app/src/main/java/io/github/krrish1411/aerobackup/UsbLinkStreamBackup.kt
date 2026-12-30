@@ -19,9 +19,26 @@ import java.util.zip.ZipOutputStream
  */
 object UsbLinkStreamBackup {
     private const val IO_BUF = 64 * 1024
-    private val ALLOWED = setOf("photos", "videos", "docs", "downloads", "calls", "contacts", "apks")
+    private val ALLOWED = setOf(
+        "photos",
+        "videos",
+        "docs",
+        "downloads",
+        "recordings",
+        "whatsapp",
+        "custom_folders",
+        "calls",
+        "contacts",
+        "calendar",
+        "apks"
+    )
 
-    fun streamBackupZip(context: Context, output: BufferedOutputStream, categoriesCsv: String) {
+    fun streamBackupZip(
+        context: Context,
+        output: BufferedOutputStream,
+        categoriesCsv: String,
+        customFolders: List<String> = emptyList()
+    ) {
         val requested = categoriesCsv
             .split(",")
             .map { it.trim().lowercase(Locale.US) }
@@ -66,6 +83,15 @@ object UsbLinkStreamBackup {
                     })
                 }
             }
+            if ("calendar" in requested) {
+                val outCal = File(tempDir, "calendar_events.json")
+                if (CalendarCollector.exportCalendarEventsToJson(context, outCal) > 0) {
+                    entries.put(org.json.JSONObject().apply {
+                        put("source_path", outCal.absolutePath)
+                        put("archive_path", "meta/calendar_events.json")
+                    })
+                }
+            }
             if ("apks" in requested) {
                 val bp = File(tempDir, "app_blueprints.json")
                 val apkEntries = ContactsApkCollector.collectInstalledUserApps(context, bp, true)
@@ -73,10 +99,13 @@ object UsbLinkStreamBackup {
                     entries.put(apkEntries.getJSONObject(i))
                 }
             }
-            for (mediaCat in listOf("photos", "videos", "docs", "downloads")) {
+            for (mediaCat in listOf("photos", "videos", "docs", "downloads", "recordings", "whatsapp")) {
                 if (mediaCat in requested) {
                     StorageCategoryCollector.collectCategoryFiles(mediaCat, entries)
                 }
+            }
+            if (("custom_folders" in requested || customFolders.isNotEmpty()) && customFolders.isNotEmpty()) {
+                StorageCategoryCollector.collectCustomFolders(customFolders, entries)
             }
 
             val seen = HashSet<String>()

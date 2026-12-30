@@ -16,26 +16,22 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
-import java.security.SecureRandom
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Localhost-only HTTP/1.1 bridge for high-speed USB transfer via `adb forward tcp:47821 tcp:47821`.
- * Strictly binds to loopback 127.0.0.1 and enforces a per-session 6-digit SecureRandom PIN.
+ * Strictly binds to loopback 127.0.0.1 and enforces constant-time PIN + session cookie/header auth.
  */
 @CapacitorPlugin(name = "UsbLink")
 class UsbLinkPlugin : Plugin() {
 
     private val pool = Executors.newCachedThreadPool()
     private val activeTransfers = AtomicInteger(0)
-    private val secureRandom = SecureRandom()
+    private val auth = UsbLinkAuth()
 
     @Volatile
     private var serverSocket: ServerSocket? = null
-
-    @Volatile
-    private var sessionPin: String = ""
 
     @Volatile
     private var running: Boolean = false
@@ -49,7 +45,7 @@ class UsbLinkPlugin : Plugin() {
     private fun statusJson(): JSObject = JSObject().apply {
         put("running", running)
         put("port", PORT)
-        put("pin", if (running) sessionPin else "")
+        put("pin", if (running) auth.sessionPin else "")
         put("adbCommand", "adb forward tcp:$PORT tcp:$PORT")
         put("activeTransfers", activeTransfers.get())
     }
@@ -67,7 +63,7 @@ class UsbLinkPlugin : Plugin() {
         } catch (_: Exception) {
         }
         serverSocket = null
-        sessionPin = ""
+        auth.clearSession()
     }
 
     @PluginMethod
@@ -77,7 +73,7 @@ class UsbLinkPlugin : Plugin() {
             return
         }
         try {
-            sessionPin = String.format("%06d", secureRandom.nextInt(1_000_000))
+            auth.startSession()
             val loopback = InetAddress.getByName("127.0.0.1")
             val server = ServerSocket(PORT, 8, loopback)
             serverSocket = server
@@ -135,47 +131,57 @@ class UsbLinkPlugin : Plugin() {
             val qIdx = rawTarget.indexOf('?')
             val path = if (qIdx >= 0) rawTarget.substring(0, qIdx) else rawTarget
             val query = if (qIdx >= 0) rawTarget.substring(qIdx + 1) else ""
-            val queryPin = query.split("&")
-                .firstOrNull { it.startsWith("pin=") }
-                ?.substringAfter("pin=")
-                ?: ""
-            val headerPin = headers["x-aero-pin"] ?: ""
 
-            if (sessionPin.isEmpty() || (headerPin != sessionPin && queryPin != sessionPin)) {
-                sendJson(output, 401, "Unauthorized", """{"ok":false,"error":"Invalid PIN"}""")
+            if (method == "POST" && path == "/api/auth") {
+                auth.handleAuthRequest(input, output, headers, ::sendJson)
+                return
+            }
+            if (method == "GET" && (path == "/" || path == "/index.html")) {
+                val authed = auth.isAuthorized(headers)
+                UsbLinkHtmlPage.send(output, archiveDir(), authed)
+                return
+            }
+            if (auth.isLockedOut()) {
+                sendJson(output, 429, "Too Many Requests", """{"ok":false,"error":"Too many failed attempts. Wait 60s."}""")
+                return
+            }
+            if (!auth.isAuthorized(headers)) {
+                sendJson(output, 401, "Unauthorized", """{"ok":false,"error":"Authentication required"}""")
                 return
             }
 
             when {
-                method == "GET" && (path == "/" || path == "/index.html") ->
-                    handleHtmlIndex(output, sessionPin)
                 method == "GET" && path == "/api/stream-backup" -> {
-                    sock.soTimeout = 300_000
+                    sock.soTimeout = 0
                     handleStreamBackup(output, query)
                 }
                 method == "GET" && path == "/api/archives" -> handleList(output)
-                method == "GET" && path.startsWith("/api/download/") ->
+                method == "GET" && path.startsWith("/api/download/") -> {
+                    sock.soTimeout = 0
                     handleDownload(output, path.removePrefix("/api/download/"))
-                method == "PUT" && path.startsWith("/api/upload/") ->
+                }
+                method == "PUT" && path.startsWith("/api/upload/") -> {
+                    sock.soTimeout = 0
                     handleUpload(input, output, headers, path.removePrefix("/api/upload/"))
+                }
                 else -> sendJson(output, 404, "Not Found", """{"ok":false,"error":"Not found"}""")
             }
         }
     }
 
-    private fun handleHtmlIndex(output: BufferedOutputStream, pin: String) {
-        UsbLinkHtmlPage.send(output, archiveDir(), pin)
-    }
-
     private fun handleStreamBackup(output: BufferedOutputStream, query: String) {
-        val rawCats = query.split("&")
-            .firstOrNull { it.startsWith("categories=") }
-            ?.substringAfter("categories=")
-            ?: ""
-        val decodedCats = URLDecoder.decode(rawCats, "UTF-8")
+        val params = query.split("&").associate {
+            val kv = it.split("=", limit = 2)
+            kv[0] to if (kv.size > 1) URLDecoder.decode(kv[1], "UTF-8") else ""
+        }
+        val decodedCats = params["categories"] ?: ""
+        val customFolders = (params["customFolders"] ?: "")
+            .split("|")
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
         activeTransfers.incrementAndGet()
         try {
-            UsbLinkStreamBackup.streamBackupZip(context, output, decodedCats)
+            UsbLinkStreamBackup.streamBackupZip(context, output, decodedCats, customFolders)
         } finally {
             activeTransfers.decrementAndGet()
         }

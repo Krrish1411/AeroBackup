@@ -24,7 +24,6 @@ import com.getcapacitor.annotation.PermissionCallback
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
 import java.util.concurrent.Executors
 
 /**
@@ -51,6 +50,11 @@ import java.util.concurrent.Executors
 class AndroidDataPlugin : Plugin() {
 
     private val ioExecutor = Executors.newSingleThreadExecutor()
+
+    override fun load() {
+        super.load()
+        ioExecutor.execute { PickedArchiveCache.pruneOlderThanOneHour(context) }
+    }
 
     override fun handleOnDestroy() {
         ioExecutor.shutdownNow()
@@ -232,6 +236,14 @@ class AndroidDataPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun clearPickedCache(call: PluginCall) {
+        ioExecutor.execute {
+            PickedArchiveCache.pruneAll(context)
+            call.resolve(JSObject().put("cleared", true))
+        }
+    }
+
+    @PluginMethod
     fun pickExternalArchive(call: PluginCall) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -247,44 +259,33 @@ class AndroidDataPlugin : Plugin() {
             call.resolve(JSObject().put("cancelled", true))
             return
         }
-        val displayName = resolveDisplayName(uri) ?: "picked.aerobackup"
-        if (!displayName.endsWith(".aerobackup", ignoreCase = true)) {
+        val (displayName, totalBytes) = resolveDisplayMeta(uri)
+        val finalName = displayName ?: "picked.aerobackup"
+        if (!finalName.endsWith(".aerobackup", ignoreCase = true)) {
             call.reject("Please choose a valid .aerobackup archive file")
             return
         }
-        val safeName = displayName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        val safeName = finalName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
         ioExecutor.execute {
-            val pickedDir = File(context.cacheDir, "picked").apply { mkdirs() }
-            val dest = File(pickedDir, safeName)
-            try {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    val magic = ByteArray(4)
-                    val firstRead = input.read(magic)
-                    if (firstRead != 4 || !magic.contentEquals(ABK1_MAGIC)) {
-                        call.reject("Selected file is not a valid ABK1 .aerobackup archive")
-                        return@execute
-                    }
-                    FileOutputStream(dest).use { out ->
-                        out.write(magic)
-                        val buf = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = input.read(buf)
-                            if (n <= 0) break
-                            out.write(buf, 0, n)
-                        }
-                    }
-                } ?: run {
-                    call.reject("Could not open selected archive file")
-                    return@execute
-                }
+            val (dest, err) = PickedArchiveCache.copyExternalArchive(
+                context,
+                uri,
+                safeName,
+                totalBytes
+            ) { copied, total ->
+                notifyListeners("pickCopyProgress", JSObject().apply {
+                    put("copiedBytes", copied)
+                    put("totalBytes", total)
+                })
+            }
+            if (dest != null) {
                 call.resolve(JSObject().apply {
                     put("cancelled", false)
                     put("fileName", safeName)
                     put("filePath", dest.absolutePath)
                 })
-            } catch (err: Exception) {
-                dest.delete()
-                call.reject("Failed to import archive: ${err.message}")
+            } else {
+                call.reject(err ?: "Failed to import archive")
             }
         }
     }
@@ -322,19 +323,25 @@ class AndroidDataPlugin : Plugin() {
         call.resolve(JSObject().put("launched", ok))
     }
 
-    private fun resolveDisplayName(uri: Uri): String? {
+    private fun resolveDisplayMeta(uri: Uri): Pair<String?, Long> {
         return try {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                ?.use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getString(0) else null
-                }
+            context.contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    Pair(cursor.getString(0), if (cursor.isNull(1)) 0L else cursor.getLong(1))
+                } else Pair(null, 0L)
+            } ?: Pair(null, 0L)
         } catch (_: Exception) {
-            null
+            Pair(null, 0L)
         }
     }
 
     companion object {
         private val SAFE_JOB_ID_REGEX = Regex("^[a-zA-Z0-9._-]{1,80}$")
-        private val ABK1_MAGIC = byteArrayOf(0x41, 0x42, 0x4B, 0x31)
     }
 }
