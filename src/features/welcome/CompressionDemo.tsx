@@ -27,20 +27,20 @@ export function CompressionDemo() {
   const photos = d.photosGb * photoScale;
   const rawTotal = photos + d.waDupGb + d.docsSmsGb + d.videosGb;
 
-  const jxlSaved = photos * 0.18;
+  const photoSaved = photos * 0.18;
   const dedupSaved = d.waDupGb;
-  const zstdSaved = d.docsSmsGb * 0.68;
-  const totalSaved = jxlSaved + dedupSaved + zstdSaved;
+  const textSaved = d.docsSmsGb * 0.68;
+  const totalSaved = photoSaved + dedupSaved + textSaved;
   const finalSize = Math.max(0, rawTotal - totalSaved);
 
   return (
-    <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+    <section className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
       <div className="space-y-1">
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--accent)]">
-          Lossless Savings Visualizer
+          Smart Space Saver Preview
         </p>
         <h2 className="text-lg font-semibold">
-          See how much space AeroBackup saves — without losing a single bit.
+          See how much space AeroBackup saves — with 100% original quality kept.
         </h2>
       </div>
 
@@ -64,48 +64,48 @@ export function CompressionDemo() {
           value={photoScale}
           onChange={(e) => setPhotoScale(Number(e.target.value))}
           aria-label="Scale photo library size"
-          className="h-2 w-full cursor-pointer accent-[var(--accent)]"
+          className="h-3 w-full cursor-pointer accent-[var(--accent)]"
         />
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3.5">
           <p className="text-xs text-[var(--ink-secondary)]">Original Size</p>
           <KpiNumber value={rawTotal} suffix="GB" />
         </div>
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
-          <p className="text-xs text-[var(--ink-secondary)]">Archive Size</p>
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3.5">
+          <p className="text-xs text-[var(--ink-secondary)]">Backup Size</p>
           <KpiNumber value={finalSize} suffix="GB" />
         </div>
-        <div className="rounded-xl border border-[var(--status-success)]/35 bg-[var(--status-success)]/10 p-3.5">
-          <p className="text-xs text-[var(--status-success)]">Saved Losslessly</p>
+        <div className="rounded-2xl border border-[var(--status-success)]/35 bg-[var(--bg-success-soft)] p-3.5">
+          <p className="text-xs font-medium text-[var(--status-success)]">Saved Without Loss</p>
           <KpiNumber value={totalSaved} suffix="GB" />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-xs text-[var(--ink-secondary)] sm:grid-cols-4">
-        <div className="rounded-lg bg-[var(--bg-subtle)] p-2.5">
-          <p className="font-medium text-[var(--ink-primary)]">JPEGs (JXL)</p>
+        <div className="rounded-xl bg-[var(--bg-tonal)] p-3">
+          <p className="font-medium text-[var(--ink-primary)]">Smart Photo Packing</p>
           <p className="font-mono-tech tabular-nums text-[var(--status-success)]">
-            -{jxlSaved.toFixed(1)} GB (-18%)
+            -{photoSaved.toFixed(1)} GB (-18%)
           </p>
         </div>
-        <div className="rounded-lg bg-[var(--bg-subtle)] p-2.5">
+        <div className="rounded-xl bg-[var(--bg-tonal)] p-3">
           <p className="font-medium text-[var(--ink-primary)]">Duplicates</p>
           <p className="font-mono-tech tabular-nums text-[var(--status-success)]">
             -{dedupSaved.toFixed(1)} GB (-100%)
           </p>
         </div>
-        <div className="rounded-lg bg-[var(--bg-subtle)] p-2.5">
-          <p className="font-medium text-[var(--ink-primary)]">SMS/Docs</p>
+        <div className="rounded-xl bg-[var(--bg-tonal)] p-3">
+          <p className="font-medium text-[var(--ink-primary)]">Messages &amp; Docs</p>
           <p className="font-mono-tech tabular-nums text-[var(--status-success)]">
-            -{zstdSaved.toFixed(1)} GB (-68%)
+            -{textSaved.toFixed(1)} GB (-68%)
           </p>
         </div>
-        <div className="rounded-lg bg-[var(--bg-subtle)] p-2.5">
+        <div className="rounded-xl bg-[var(--bg-tonal)] p-3">
           <p className="font-medium text-[var(--ink-primary)]">Videos</p>
           <p className="font-mono-tech tabular-nums text-[var(--ink-muted)]">
-            Passthrough (0%)
+            Original Kept (0%)
           </p>
         </div>
       </div>

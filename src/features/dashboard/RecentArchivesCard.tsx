@@ -50,7 +50,7 @@ export function RecentArchivesCard({
               No archives yet
             </p>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Create your first lossless .aerobackup snapshot to keep data safe offline.
+              Create your first lossless backup file to keep your data safe offline.
             </p>
           </div>
           <button

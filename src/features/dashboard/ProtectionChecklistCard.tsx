@@ -31,7 +31,7 @@ export function ProtectionChecklistCard() {
   const recentEvents = events.slice(0, 5);
 
   return (
-    <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+    <section className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold">Protection Checklist</h2>
@@ -42,7 +42,7 @@ export function ProtectionChecklistCard() {
         <button
           type="button"
           onClick={() => setActiveTab('backup')}
-          className="min-h-[36px] cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--accent)] active:scale-[0.97]"
+          className="min-h-[44px] cursor-pointer rounded-xl border border-[var(--border-strong)] bg-[var(--bg-tonal)] px-3.5 text-xs font-semibold text-[var(--accent)] active:scale-[0.97]"
         >
           Back up now
         </button>
@@ -54,7 +54,7 @@ export function ProtectionChecklistCard() {
           return (
             <div
               key={item.id}
-              className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2 text-xs"
+              className="flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] px-3 py-2.5 text-xs"
             >
               {ts ? (
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--status-success)]" strokeWidth={2} />
@@ -63,8 +63,8 @@ export function ProtectionChecklistCard() {
               )}
               <div className="min-w-0">
                 <p className="truncate font-semibold text-[var(--ink-primary)]">{item.label}</p>
-                <p className="truncate text-[10px] text-[var(--ink-muted)]">
-                  {ts ? formatRelativeAge(ts) : 'Not backed up yet'}
+                <p className="truncate text-xs text-[var(--ink-muted)]">
+                  {ts ? formatRelativeAge(ts) : 'Not yet'}
                 </p>
               </div>
             </div>
@@ -81,22 +81,22 @@ export function ProtectionChecklistCard() {
             {recentEvents.map((ev) => (
               <li
                 key={ev.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--bg-tonal)] px-3 py-2.5 text-xs"
               >
                 <div className="flex min-w-0 items-center gap-2">
                   {ev.type === 'backup' ? (
-                    <HardDriveUpload className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" strokeWidth={2} />
+                    <HardDriveUpload className="h-4 w-4 shrink-0 text-[var(--accent)]" strokeWidth={2} />
                   ) : (
-                    <ArchiveRestore className="h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" strokeWidth={2} />
+                    <ArchiveRestore className="h-4 w-4 shrink-0 text-[var(--status-success)]" strokeWidth={2} />
                   )}
                   <div className="min-w-0">
                     <p className="truncate font-medium text-[var(--ink-primary)]">
                       {ev.archiveName}
                     </p>
-                    <p className="truncate text-[10px] text-[var(--ink-muted)]">{ev.summary}</p>
+                    <p className="truncate text-xs text-[var(--ink-muted)]">{ev.summary}</p>
                   </div>
                 </div>
-                <span className="shrink-0 text-[10px] text-[var(--ink-muted)]">
+                <span className="shrink-0 text-xs text-[var(--ink-muted)]">
                   {formatRelativeAge(ev.timestampMs)}
                 </span>
               </li>
