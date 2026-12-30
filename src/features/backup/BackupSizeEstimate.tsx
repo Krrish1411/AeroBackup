@@ -1,44 +1,54 @@
 import { useMemo } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import type { BackupCategoryId } from '../../bridge/types';
+import { estimateBackupBytes, isSpaceWarning } from '../../lib/backupEstimate';
 import { formatBytes } from '../../lib/formatBytes';
+import { useAppStore } from '../../store/useAppStore';
 import { useCleanerStore } from '../../store/useCleanerStore';
-
-const CATEGORY_MAP: Partial<Record<BackupCategoryId, string>> = {
-  photos: 'Photos',
-  videos: 'Videos',
-  docs: 'Documents',
-  whatsapp: 'WhatsApp',
-  apks: 'APKs',
-  recordings: 'Audio',
-};
 
 export function BackupSizeEstimate({ selected }: { selected: BackupCategoryId[] }) {
   const scanResult = useCleanerStore((s) => s.scanResult);
+  const tierStatus = useAppStore((s) => s.tierStatus);
 
   const estimatedBytes = useMemo(() => {
     if (!scanResult || selected.length === 0) return null;
-    const byCat = new Map<string, number>();
-    for (const c of scanResult.categories) {
-      byCat.set(c.category, c.bytes);
-    }
-    let total = 0;
-    for (const id of selected) {
-      const label = CATEGORY_MAP[id];
-      if (label) total += byCat.get(label) ?? 0;
-    }
-    return total;
+    return estimateBackupBytes(selected, scanResult.categories);
   }, [scanResult, selected]);
+
+  const deviceFreeBytes =
+    tierStatus?.freeBytes ??
+    scanResult?.freeBytes ??
+    (tierStatus &&
+    typeof tierStatus.totalCapacityBytes === 'number' &&
+    typeof tierStatus.usedBytes === 'number'
+      ? Math.max(0, tierStatus.totalCapacityBytes - tierStatus.usedBytes)
+      : null);
 
   if (estimatedBytes === null || estimatedBytes <= 0) return null;
 
+  const isLowFreeSpace = isSpaceWarning(estimatedBytes, deviceFreeBytes);
+
   return (
-    <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs">
-      <span className="text-[var(--ink-secondary)]">
-        Estimated backup size <span className="text-[11px] text-[var(--ink-muted)]">(based on last scan)</span>
-      </span>
-      <span className="font-mono-tech tabular-nums font-semibold text-[var(--ink-primary)]">
-        ~{formatBytes(estimatedBytes)}
-      </span>
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs">
+        <span className="text-[var(--ink-secondary)]">
+          Estimated backup size{' '}
+          <span className="text-[11px] text-[var(--ink-muted)]">(based on last scan)</span>
+        </span>
+        <span className="font-mono-tech tabular-nums font-semibold text-[var(--ink-primary)]">
+          ~{formatBytes(estimatedBytes)}
+        </span>
+      </div>
+
+      {isLowFreeSpace && deviceFreeBytes !== null ? (
+        <div className="flex items-start gap-2 rounded-xl border border-[var(--status-danger)]/40 bg-[var(--status-danger)]/10 px-3 py-2 text-xs text-[var(--status-danger)]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+          <span>
+            Estimated size (~{formatBytes(estimatedBytes)}) exceeds 90% of available free space (
+            {formatBytes(deviceFreeBytes)}). Deselect large categories or stream directly via PC USB Link.
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }

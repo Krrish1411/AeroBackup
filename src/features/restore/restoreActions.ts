@@ -6,6 +6,7 @@ import {
 } from '../../bridge/systemRestoreBridge';
 import type {
   ArchiveManifest,
+  ProgressCallback,
   RestoreConflictPolicy,
   RestoreMode,
 } from '../../bridge/types';
@@ -19,6 +20,9 @@ export interface RunRestoreParams {
   conflictPolicy: RestoreConflictPolicy;
   silentApkInstall: boolean;
   isTier2: boolean;
+  restoreSms: boolean;
+  passphrase?: string;
+  onProgress?: ProgressCallback;
 }
 
 export async function executeRestoreJob({
@@ -29,19 +33,30 @@ export async function executeRestoreJob({
   conflictPolicy,
   silentApkInstall,
   isTier2,
+  restoreSms,
+  passphrase,
+  onProgress,
 }: RunRestoreParams): Promise<RestoreReceipt> {
   const archiveName = activePath.split('/').pop() ?? activePath;
   const targetRoot =
     restoreMode === 'system'
       ? `/storage/emulated/0/AeroBackup/.restore_staging/job-${Date.now()}`
       : '/storage/emulated/0/AeroBackup/Restored';
-  const count = await aeroBridge.extractEntries(activePath, paths, targetRoot);
+  const count = await aeroBridge.extractEntries(
+    activePath,
+    paths,
+    targetRoot,
+    onProgress,
+    passphrase
+  );
   const notes: string[] = [];
 
   let contactsInserted = 0;
   let contactsSkipped = 0;
   let callLogsInserted = 0;
   let calendarInserted = 0;
+  let smsRestored = 0;
+  let smsSkipped = 0;
   let mediaRestored = 0;
   let mediaSkipped = 0;
   let appsInstalled = 0;
@@ -59,6 +74,7 @@ export async function executeRestoreJob({
         restoreContacts: paths.includes('meta/contacts.json'),
         restoreCalls: paths.includes('meta/call_logs.json'),
         restoreCalendar: paths.includes('meta/calendar_events.json'),
+        restoreSms: restoreSms && paths.includes('meta/sms_threads.json'),
         restoreMediaInPlace: true,
         cleanupStaging: false,
       });
@@ -66,13 +82,16 @@ export async function executeRestoreJob({
       contactsSkipped = sys.contactsSkipped;
       callLogsInserted = sys.callLogsInserted;
       calendarInserted = sys.calendarInserted;
+      smsRestored = sys.smsRestored ?? 0;
+      smsSkipped = sys.smsSkipped ?? 0;
       mediaRestored = sys.mediaRestored;
       mediaSkipped = sys.mediaSkipped;
       if (sys.mediaRestored > 0) notes.push(`${sys.mediaRestored} files restored (Gallery synced)`);
       if (sys.contactsInserted > 0) notes.push(`${sys.contactsInserted} contacts imported`);
       if (sys.callLogsInserted > 0) notes.push(`${sys.callLogsInserted} call logs restored`);
       if (sys.calendarInserted > 0) notes.push(`${sys.calendarInserted} calendar events added`);
-      const skippedTotal = sys.mediaSkipped + sys.contactsSkipped;
+      if (smsRestored > 0) notes.push(`${smsRestored} SMS messages restored`);
+      const skippedTotal = sys.mediaSkipped + sys.contactsSkipped + smsSkipped;
       if (skippedTotal > 0) notes.push(`${skippedTotal} already up-to-date (skipped)`);
     }
 
@@ -117,6 +136,8 @@ export async function executeRestoreJob({
       contactsSkipped,
       callLogsInserted,
       calendarInserted,
+      smsRestored,
+      smsSkipped,
       mediaRestored,
       mediaSkipped,
       appsInstalled,

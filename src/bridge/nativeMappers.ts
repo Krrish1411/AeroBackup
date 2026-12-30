@@ -133,7 +133,6 @@ export function mapNativeScanResult(
 
   const sentBytes = num(messaging, 'sent_bytes', 'sentBytes');
   const receivedBytes = num(messaging, 'received_bytes', 'receivedBytes');
-  const voiceDocsBytes = num(messaging, 'voice_docs_bytes', 'voiceDocsBytes');
   const cacheStatusesBytes = num(
     messaging,
     'cache_statuses_bytes',
@@ -217,7 +216,7 @@ export function mapNativeScanResult(
       raw,
       'telegram_bytes',
       'telegramBytes',
-      messagingTelegramBytes || voiceDocsBytes + cacheStatusesBytes
+      messagingTelegramBytes ?? 0
     ),
     scannedAtMs: num(raw, 'scanned_at_ms', 'scannedAtMs', Date.now()),
     deviceBreakdown: breakdown,

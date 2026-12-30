@@ -7,20 +7,27 @@ export interface RawRes {
 }
 
 export interface AeroCoreNativePlugin {
+  getEngineInfo: () => Promise<RawRes>;
   listLocalArchives: () => Promise<{ archives?: unknown[] }>;
   createArchive: (o: {
     jobId: string;
     entriesJson: string;
     outputFileName: string;
     optionsJson: string;
+    passphrase?: string;
   }) => Promise<RawRes>;
-  inspectArchive: (o: { archivePath: string }) => Promise<RawRes>;
-  verifyArchive: (o: { jobId: string; archivePath: string }) => Promise<RawRes>;
+  inspectArchive: (o: { archivePath: string; passphrase?: string }) => Promise<RawRes>;
+  verifyArchive: (o: {
+    jobId: string;
+    archivePath: string;
+    passphrase?: string;
+  }) => Promise<RawRes>;
   extractEntries: (o: {
     jobId: string;
     archivePath: string;
     selectedJson: string;
     destDir: string;
+    passphrase?: string;
   }) => Promise<{ data?: number }>;
   scanStorage: (o: { jobId: string; rootsJson: string }) => Promise<RawRes>;
   findDuplicates: (o: {
@@ -104,6 +111,7 @@ export interface SystemRestoreNativePlugin {
     restoreContacts: boolean;
     restoreCalls: boolean;
     restoreCalendar: boolean;
+    restoreSms?: boolean;
     restoreMediaInPlace: boolean;
     cleanupStaging?: boolean;
   }) => Promise<{
@@ -111,6 +119,10 @@ export interface SystemRestoreNativePlugin {
     contactsSkipped: number;
     callLogsInserted: number;
     calendarInserted: number;
+    smsSupported?: boolean;
+    smsRestored?: number;
+    smsSkipped?: number;
+    smsReason?: string;
     mediaRestored: number;
     mediaSkipped: number;
     mediaScanned: number;

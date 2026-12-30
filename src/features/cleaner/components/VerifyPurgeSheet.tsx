@@ -110,10 +110,11 @@ export function VerifyPurgeSheet() {
         return;
       }
       if (!archivePath) return;
-      const result = await aeroBridge.verifyAndPurge(selectedList, archivePath);
+      // Single-pass verify-purge: archive already passed full BLAKE3 verification above.
+      const result = await aeroBridge.deleteVerifiedPaths(selectedList, archivePath);
       if (!result.archiveVerified) {
         setStage('failed');
-        setErrorMsg('Re-verification failed. Zero local files were deleted.');
+        setErrorMsg('Verification state invalid. Zero local files were deleted.');
         return;
       }
       setPurgedCount(result.purgedCount);

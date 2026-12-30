@@ -11,6 +11,8 @@ export interface RestoreReceipt {
   contactsSkipped: number;
   callLogsInserted: number;
   calendarInserted: number;
+  smsRestored?: number;
+  smsSkipped?: number;
   mediaRestored: number;
   mediaSkipped: number;
   appsInstalled: number;
@@ -26,7 +28,7 @@ export function RestoreVerificationReceipt({
   receipt,
   onDismiss,
 }: RestoreVerificationReceiptProps) {
-  const skippedTotal = receipt.mediaSkipped + receipt.contactsSkipped;
+  const skippedTotal = receipt.mediaSkipped + receipt.contactsSkipped + (receipt.smsSkipped ?? 0);
   const verifyActions: { target: SystemAppTarget; label: string; icon: typeof Users; show: boolean }[] = [
     { target: 'contacts', label: 'Open Contacts', icon: Users, show: receipt.contactsInserted > 0 },
     { target: 'dialer', label: 'Open Phone Dialer', icon: Phone, show: receipt.callLogsInserted > 0 },
@@ -83,6 +85,11 @@ export function RestoreVerificationReceipt({
         {receipt.calendarInserted > 0 ? (
           <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1">
             {receipt.calendarInserted} Calendar Events Added
+          </span>
+        ) : null}
+        {(receipt.smsRestored ?? 0) > 0 ? (
+          <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1">
+            {receipt.smsRestored} SMS Threads Restored
           </span>
         ) : null}
         {receipt.mediaRestored > 0 ? (

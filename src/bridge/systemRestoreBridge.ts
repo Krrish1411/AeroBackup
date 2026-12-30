@@ -26,6 +26,7 @@ export interface ApplySystemRestoreOptions {
   restoreContacts: boolean;
   restoreCalls: boolean;
   restoreCalendar: boolean;
+  restoreSms?: boolean;
   restoreMediaInPlace: boolean;
   cleanupStaging?: boolean;
 }
@@ -68,6 +69,9 @@ export async function applySystemRestore(
       contactsSkipped: 0,
       callLogsInserted: options.restoreCalls ? 24 : 0,
       calendarInserted: options.restoreCalendar ? 3 : 0,
+      smsSupported: true,
+      smsRestored: options.restoreSms ? 18 : 0,
+      smsSkipped: 0,
       mediaRestored: options.restoreMediaInPlace ? mediaCount : 0,
       mediaSkipped: 0,
       mediaScanned: options.restoreMediaInPlace ? mediaCount : 0,

@@ -33,6 +33,7 @@ export default function CleanerHubView() {
   const isScanning = useCleanerStore((s) => s.isScanning);
   const scanProgress = useCleanerStore((s) => s.scanProgress);
   const runFullScan = useCleanerStore((s) => s.runFullScan);
+  const cancelScan = useCleanerStore((s) => s.cancelScan);
   const setPurgeSheetOpen = useCleanerStore((s) => s.setPurgeSheetOpen);
   const getSelectedBytes = useCleanerStore((s) => s.getSelectedBytes);
 
@@ -75,9 +76,18 @@ export default function CleanerHubView() {
             <span className="truncate font-medium text-[var(--ink-primary)]">
               {scanProgress.stage}
             </span>
-            <span className="font-mono-tech tabular-nums shrink-0 font-semibold text-[var(--accent)]">
-              {scanProgress.percent}%
-            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="font-mono-tech tabular-nums font-semibold text-[var(--accent)]">
+                {scanProgress.percent}%
+              </span>
+              <button
+                type="button"
+                onClick={() => void cancelScan()}
+                className="min-h-[32px] cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 text-[11px] font-semibold text-[var(--ink-secondary)] active:scale-[0.96]"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
             <div

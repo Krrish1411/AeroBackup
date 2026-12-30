@@ -15,12 +15,17 @@ import {
   mapNativeScanResult,
 } from './nativeMappers';
 import { AeroCore, AndroidData, ShizukuBridge, UsbLink } from './nativePlugins';
+import {
+  createArchiveFromPathsNative,
+  deleteVerifiedPathsNative,
+} from './purgeBridge';
 import type {
   AccessTierStatus,
   ArchiveManifest,
   ArchiveSummary,
   BackupJobRequest,
   DuplicateGroup,
+  EngineInfo,
   ProgressCallback,
   StorageScanResult,
   UsbLinkStatus,
@@ -32,6 +37,17 @@ export { isNativeAndroid, setNativeStatusBarStyle };
 export const aeroBridge = {
   isNativeAndroid,
   setNativeStatusBarStyle,
+
+  async getEngineInfo(): Promise<EngineInfo> {
+    if (!isNativeAndroid()) return mockBridge.getEngineInfo();
+    try {
+      const res = await AeroCore.getEngineInfo();
+      const version = typeof res.data === 'string' && res.data ? res.data : APP_VERSION;
+      return { version, jxlAvailable: true, encryption: 'XChaCha20-Poly1305' };
+    } catch {
+      return { version: APP_VERSION, jxlAvailable: false, encryption: 'XChaCha20-Poly1305' };
+    }
+  },
 
   async getTierStatus(): Promise<AccessTierStatus> {
     if (!isNativeAndroid()) return mockBridge.getTierStatus();
@@ -96,6 +112,7 @@ export const aeroBridge = {
       android_sdk: tier.androidSdk ?? 35,
       tier_used: tier.activeTier,
       app_version: APP_VERSION,
+      ...(request.passphrase ? { passphrase: request.passphrase } : {}),
     });
     try {
       const res = await withProgressListener(jobId, onProgress, () =>
@@ -104,6 +121,7 @@ export const aeroBridge = {
           entriesJson: JSON.stringify(combined),
           outputFileName: request.outputFileName,
           optionsJson,
+          passphrase: request.passphrase,
         })
       );
       const manifest = mapNativeManifest((res.data ?? {}) as Record<string, unknown>);
@@ -125,20 +143,24 @@ export const aeroBridge = {
     await AeroCore.cancelJob({ jobId });
   },
 
-  async inspectArchive(archivePath: string): Promise<ArchiveManifest> {
-    if (!isNativeAndroid()) return mockBridge.inspectArchive(archivePath);
-    const res = await AeroCore.inspectArchive({ archivePath });
+  async inspectArchive(archivePath: string, passphrase?: string): Promise<ArchiveManifest> {
+    if (!isNativeAndroid()) return mockBridge.inspectArchive(archivePath, passphrase);
+    const res = await AeroCore.inspectArchive({ archivePath, passphrase });
     if (!res.data || typeof res.data !== 'object') {
       throw new Error('Empty manifest response');
     }
     return mapNativeManifest(res.data as Record<string, unknown>);
   },
 
-  async verifyArchive(archivePath: string, onProgress?: ProgressCallback): Promise<boolean> {
-    if (!isNativeAndroid()) return mockBridge.verifyArchive(archivePath, onProgress);
+  async verifyArchive(
+    archivePath: string,
+    onProgress?: ProgressCallback,
+    passphrase?: string
+  ): Promise<boolean> {
+    if (!isNativeAndroid()) return mockBridge.verifyArchive(archivePath, onProgress, passphrase);
     const jobId = `verify-${Date.now()}`;
     const res = await withProgressListener(jobId, onProgress, () =>
-      AeroCore.verifyArchive({ jobId, archivePath })
+      AeroCore.verifyArchive({ jobId, archivePath, passphrase })
     );
     return Boolean(((res.data ?? {}) as Record<string, unknown>).ok);
   },
@@ -147,10 +169,11 @@ export const aeroBridge = {
     archivePath: string,
     entryPaths: string[],
     targetDir: string,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    passphrase?: string
   ): Promise<number> {
     if (!isNativeAndroid()) {
-      return mockBridge.extractEntries(archivePath, entryPaths, targetDir, onProgress);
+      return mockBridge.extractEntries(archivePath, entryPaths, targetDir, onProgress, passphrase);
     }
     const jobId = `extract-${Date.now()}`;
     const res = await withProgressListener(jobId, onProgress, () =>
@@ -159,18 +182,19 @@ export const aeroBridge = {
         archivePath,
         selectedJson: JSON.stringify(entryPaths),
         destDir: targetDir,
+        passphrase,
       })
     );
     return res.data ?? 0;
   },
 
-  async scanStorage(): Promise<StorageScanResult> {
+  async scanStorage(jobId?: string): Promise<StorageScanResult> {
     if (!isNativeAndroid()) return mockBridge.scanStorage();
     const [tier, rawBreakdown, res] = await Promise.all([
       AndroidData.getTierStatus().catch(() => ({})),
       AndroidData.getDeviceStorageBreakdown().catch(() => null),
       AeroCore.scanStorage({
-        jobId: `scan-${Date.now()}`,
+        jobId: jobId || `scan-${Date.now()}`,
         rootsJson: JSON.stringify(['/storage/emulated/0']),
       }),
     ]);
@@ -195,15 +219,18 @@ export const aeroBridge = {
     return AndroidData.openAppInfoSettings({ packageName });
   },
 
-  async findDuplicates(): Promise<DuplicateGroup[]> {
+  async findDuplicates(jobId?: string): Promise<DuplicateGroup[]> {
     if (!isNativeAndroid()) return mockBridge.findDuplicates();
     const res = await AeroCore.findDuplicates({
-      jobId: `dups-${Date.now()}`,
+      jobId: jobId || `dups-${Date.now()}`,
       rootsJson: JSON.stringify(['/storage/emulated/0']),
       minBytes: 4096,
     });
     return mapNativeDuplicateGroups(Array.isArray(res.data) ? res.data : []);
   },
+
+  deleteVerifiedPaths: deleteVerifiedPathsNative,
+  createArchiveFromPaths: createArchiveFromPathsNative,
 
   async verifyAndPurge(
     paths: string[],
@@ -245,56 +272,6 @@ export const aeroBridge = {
   ): Promise<{ installed: number; failed: string[] }> {
     if (!isNativeAndroid()) return mockBridge.batchInstallApksSilent(apkPaths);
     return ShizukuBridge.batchInstallApksSilent({ apkPaths });
-  },
-
-  async createArchiveFromPaths(
-    paths: string[],
-    outputFileName: string,
-    compressionLevel: 1 | 6 | 12,
-    enableLosslessJxl: boolean,
-    onProgress?: ProgressCallback
-  ): Promise<ArchiveSummary> {
-    if (!isNativeAndroid()) {
-      return mockBridge.createArchiveFromPaths(
-        paths,
-        outputFileName,
-        compressionLevel,
-        enableLosslessJxl,
-        onProgress
-      );
-    }
-    const jobId = `purge-${Date.now()}`;
-    const tier = await mergeTierStatus();
-    const entries = paths
-      .filter((p) => p.length > 0)
-      .map((sourcePath) => ({
-        source_path: sourcePath,
-        archive_path: `purged/${sourcePath.replace(/^\/storage\/emulated\/0\/?/, '')}`,
-        category: 'other',
-      }));
-    const optionsJson = JSON.stringify({
-      compression_level: compressionLevel,
-      enable_lossless_jxl: enableLosslessJxl,
-      device_model: tier.deviceModel ?? 'Android Device',
-      android_sdk: tier.androidSdk ?? 35,
-      tier_used: tier.activeTier,
-      app_version: APP_VERSION,
-    });
-    const res = await withProgressListener(jobId, onProgress, () =>
-      AeroCore.createArchive({
-        jobId,
-        entriesJson: JSON.stringify(entries),
-        outputFileName,
-        optionsJson,
-      })
-    );
-    const manifest = mapNativeManifest((res.data ?? {}) as Record<string, unknown>);
-    return mapLocalArchiveSummary({
-      ...manifest,
-      fileName: outputFileName,
-      filePath: `/storage/emulated/0/AeroBackup/${outputFileName}`,
-      verified: true,
-    });
   },
 
   async deletePaths(paths: string[]): Promise<{

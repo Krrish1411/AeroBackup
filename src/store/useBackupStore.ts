@@ -54,7 +54,7 @@ export interface BackupStoreState {
   setEnableLosslessJxl: (enabled: boolean) => void;
   setArchiveName: (name: string) => void;
   setSheetOpen: (open: boolean) => void;
-  startBackup: () => Promise<void>;
+  startBackup: (passphrase?: string) => Promise<void>;
   cancelActiveBackup: () => Promise<void>;
 }
 
@@ -100,7 +100,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
   setArchiveName: (archiveName) => set({ archiveName }),
   setSheetOpen: (sheetOpen) => set({ sheetOpen }),
 
-  startBackup: async () => {
+  startBackup: async (passphrase?: string) => {
     const {
       selectedCategories,
       customFolders,
@@ -143,6 +143,7 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
           compressionLevel,
           enableLosslessJxl,
           outputFileName: safeName,
+          passphrase: passphrase?.trim() ? passphrase.trim() : undefined,
         },
         (event) => set({ jobProgress: event })
       );

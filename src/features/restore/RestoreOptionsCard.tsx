@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import * as Switch from '@radix-ui/react-switch';
 import type {
   ManifestEntry,
   RestoreConflictPolicy,
@@ -23,6 +24,9 @@ interface RestoreOptionsCardProps {
   onModeChange: (next: RestoreMode) => void;
   conflictPolicy: RestoreConflictPolicy;
   onConflictPolicyChange: (next: RestoreConflictPolicy) => void;
+  restoreSms: boolean;
+  onRestoreSmsChange: (next: boolean) => void;
+  isTier2: boolean;
 }
 
 export function RestoreOptionsCard({
@@ -31,16 +35,20 @@ export function RestoreOptionsCard({
   onModeChange,
   conflictPolicy,
   onConflictPolicyChange,
+  restoreSms,
+  onRestoreSmsChange,
+  isTier2,
 }: RestoreOptionsCardProps) {
   const impact = useMemo(() => {
     const hasContacts = entries.some((e) => e.archivePath === 'meta/contacts.json');
     const hasCalls = entries.some((e) => e.archivePath === 'meta/call_logs.json');
     const hasCalendar = entries.some((e) => e.archivePath === 'meta/calendar_events.json');
+    const hasSms = entries.some((e) => e.archivePath === 'meta/sms_threads.json');
     const mediaCount = entries.filter((e) =>
-      /^(photos|videos|docs|downloads|recordings|custom|whatsapp)\//.test(e.archivePath)
+      /^(photos|videos|docs|downloads|recordings|custom|whatsapp|purged)\//.test(e.archivePath)
     ).length;
     const apkCount = entries.filter((e) => e.archivePath.toLowerCase().endsWith('.apk')).length;
-    return { hasContacts, hasCalls, hasCalendar, mediaCount, apkCount };
+    return { hasContacts, hasCalls, hasCalendar, hasSms, mediaCount, apkCount };
   }, [entries]);
 
   return (
@@ -79,6 +87,32 @@ export function RestoreOptionsCard({
               ) : null}
             </ul>
           </div>
+
+          {impact.hasSms ? (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold">Restore SMS Threads (Tier 2)</p>
+                <p className="text-[11px] text-[var(--ink-secondary)]">
+                  {isTier2
+                    ? 'Deduplicated insert into Messages via Shizuku.'
+                    : 'Requires active Shizuku Tier 2 permission in Settings.'}
+                </p>
+              </div>
+              <Switch.Root
+                checked={restoreSms && isTier2}
+                disabled={!isTier2}
+                onCheckedChange={onRestoreSmsChange}
+                aria-label="Restore SMS Threads via Shizuku"
+                className="relative h-7 w-12 shrink-0 cursor-pointer rounded-full border border-[var(--border-strong)] transition-colors disabled:opacity-50"
+                style={{ backgroundColor: restoreSms && isTier2 ? 'var(--accent)' : 'var(--bg-surface)' }}
+              >
+                <Switch.Thumb
+                  className="block h-5 w-5 rounded-full bg-white shadow transition-transform"
+                  style={{ transform: restoreSms && isTier2 ? 'translateX(22px)' : 'translateX(2px)' }}
+                />
+              </Switch.Root>
+            </div>
+          ) : null}
 
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <span className="text-xs font-medium text-[var(--ink-muted)]">

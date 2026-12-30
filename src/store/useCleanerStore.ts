@@ -56,9 +56,11 @@ export interface CleanerStoreState {
   duplicateGroups: DuplicateGroup[];
   selectedPathsForPurge: Set<string>;
   isScanning: boolean;
+  scanJobId: string | null;
   scanProgress: ScanProgressState | null;
   purgeSheetOpen: boolean;
   runFullScan: () => Promise<void>;
+  cancelScan: () => Promise<void>;
   syncUsageStatsGranted: (granted: boolean) => void;
   togglePath: (path: string) => void;
   selectAllDuplicatesKeepingOne: () => void;
@@ -74,47 +76,52 @@ export const useCleanerStore = create<CleanerStoreState>((set, get) => ({
   duplicateGroups: initial?.duplicateGroups ?? [],
   selectedPathsForPurge: new Set<string>(),
   isScanning: false,
+  scanJobId: null,
   scanProgress: null,
   purgeSheetOpen: false,
 
   runFullScan: async () => {
     if (get().isScanning) return;
+    const scanJobId = `scan-${Date.now()}`;
+    const dupJobId = `dups-${Date.now()}`;
     set({
       isScanning: true,
-      scanProgress: { percent: 12, stage: 'Reading real disk capacity & free space...' },
+      scanJobId,
+      scanProgress: { percent: 15, stage: 'Scanning device storage & app sizes…' },
     });
-    const t1 = window.setTimeout(() => {
-      if (get().isScanning) {
-        set({ scanProgress: { percent: 38, stage: 'Measuring installed & system apps + icons...' } });
-      }
-    }, 350);
-    const t2 = window.setTimeout(() => {
-      if (get().isScanning) {
-        set({ scanProgress: { percent: 72, stage: 'Deep Rust scan of storage categories...' } });
-      }
-    }, 900);
     try {
-      const scanResult = await aeroBridge.scanStorage();
-      set({ scanProgress: { percent: 92, stage: 'Detecting exact BLAKE3 file duplicates...' } });
-      const duplicateGroups = await aeroBridge.findDuplicates();
+      const scanResult = await aeroBridge.scanStorage(scanJobId);
+      set({
+        scanJobId: dupJobId,
+        scanProgress: { percent: 75, stage: 'Detecting exact BLAKE3 file duplicates…' },
+      });
+      const duplicateGroups = await aeroBridge.findDuplicates(dupJobId);
       savePersistedScan(scanResult, duplicateGroups);
       set({
         scanResult,
         duplicateGroups,
         isScanning: false,
-        scanProgress: { percent: 100, stage: 'Analysis complete' },
+        scanJobId: null,
+        scanProgress: null,
       });
-      window.setTimeout(() => {
-        if (!get().isScanning) set({ scanProgress: null });
-      }, 280);
       toast.success('Storage analysis complete.');
     } catch (err) {
-      set({ isScanning: false, scanProgress: null });
-      toast.error(err instanceof Error ? err.message : 'Storage scan failed');
-    } finally {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      const msg = err instanceof Error ? err.message : 'Storage scan failed';
+      set({ isScanning: false, scanJobId: null, scanProgress: null });
+      if (/cancel/i.test(msg)) {
+        toast('Storage scan cancelled.');
+      } else {
+        toast.error(msg);
+      }
     }
+  },
+
+  cancelScan: async () => {
+    const jobId = get().scanJobId;
+    if (jobId) {
+      await aeroBridge.cancelJob(jobId).catch(() => undefined);
+    }
+    set({ isScanning: false, scanJobId: null, scanProgress: null });
   },
 
   syncUsageStatsGranted: (granted) => {

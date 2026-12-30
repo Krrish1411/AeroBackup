@@ -40,6 +40,13 @@ export interface BackupJobRequest {
   enableLosslessJxl: boolean;
   outputFileName: string;
   customFolders?: string[];
+  passphrase?: string;
+}
+
+export interface EngineInfo {
+  version: string;
+  jxlAvailable: boolean;
+  encryption: string;
 }
 
 export type JobStage =
@@ -203,6 +210,10 @@ export interface SystemRestoreSummary {
   contactsSkipped: number;
   callLogsInserted: number;
   calendarInserted: number;
+  smsSupported?: boolean;
+  smsRestored?: number;
+  smsSkipped?: number;
+  smsReason?: string;
   mediaRestored: number;
   mediaSkipped: number;
   mediaScanned: number;

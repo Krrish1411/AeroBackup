@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as Switch from '@radix-ui/react-switch';
 import { toast } from 'sonner';
 import { Check, ExternalLink, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
+import type { EngineInfo } from '../../bridge/types';
 import { SlidingTabs } from '../../components/ui/SlidingTabs';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { UpdateNoticeModal } from '../../components/UpdateNoticeModal';
@@ -64,6 +65,17 @@ export default function SettingsView() {
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [remoteUpdate, setRemoteUpdate] = useState<RemoteVersionInfo | null>(null);
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [engineInfo, setEngineInfo] = useState<EngineInfo | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    void aeroBridge.getEngineInfo().then((info) => {
+      if (mounted) setEngineInfo(info);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleCheckUpdates = async () => {
     setCheckingUpdate(true);
@@ -150,7 +162,14 @@ export default function SettingsView() {
       <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">Backup Engine Defaults</h2>
-          <StatusBadge tone="accent" label="aerobackup-core v0.1.0 · JXL Ready" />
+          <StatusBadge
+            tone="accent"
+            label={
+              engineInfo
+                ? `aerobackup-core v${engineInfo.version} · ${engineInfo.jxlAvailable ? 'JXL Ready' : 'Zstd'} · ${engineInfo.encryption}`
+                : 'Loading engine info…'
+            }
+          />
         </div>
 
         <SlidingTabs

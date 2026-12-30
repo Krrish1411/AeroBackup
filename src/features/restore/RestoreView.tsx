@@ -1,21 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { toast } from 'sonner';
-import { Archive, FileSearch, ShieldCheck, ShieldX, Trash2 } from 'lucide-react';
+import { Archive, FileSearch } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
+import {
+  isInvalidPassphraseError,
+  isPassphraseRequiredError,
+  normalizeCryptoError,
+} from '../../bridge/cryptoBridge';
 import type {
   ArchiveManifest,
   ArchiveSummary,
+  JobProgressEvent,
   RestoreConflictPolicy,
   RestoreMode,
 } from '../../bridge/types';
-import { StatusBadge } from '../../components/ui/StatusBadge';
-import { formatBytes, formatRatio, middleTruncate } from '../../lib/formatBytes';
+import { middleTruncate } from '../../lib/formatBytes';
 import { useAppStore } from '../../store/useAppStore';
 import { useHistoryStore } from '../../store/useHistoryStore';
 import { ArchiveBrowser } from './ArchiveBrowser';
+import { ArchiveSummaryCard } from './ArchiveSummaryCard';
 import { executeRestoreJob } from './restoreActions';
 import { RestoreOptionsCard } from './RestoreOptionsCard';
+import { PassphrasePromptSheet, RestoreProgressSheet } from './RestoreProgressSheet';
 import {
   RestoreVerificationReceipt,
   type RestoreReceipt,
@@ -43,18 +50,32 @@ export default function RestoreView() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [restoreMode, setRestoreMode] = useState<RestoreMode>('system');
   const [conflictPolicy, setConflictPolicy] = useState<RestoreConflictPolicy>('skip');
+  const [restoreSms, setRestoreSms] = useState(true);
   const [receipt, setReceipt] = useState<RestoreReceipt | null>(null);
+  const [archivePassphrase, setArchivePassphrase] = useState<string | undefined>(undefined);
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [promptError, setPromptError] = useState<string | null>(null);
+  const [jobProgress, setJobProgress] = useState<JobProgressEvent | null>(null);
 
-  const openArchive = useCallback(async (path: string) => {
+  const openArchive = useCallback(async (path: string, pw?: string) => {
     setActivePath(path);
     setVerifyState('idle');
     setConfirmDelete(false);
     try {
-      const data = await aeroBridge.inspectArchive(path);
+      const data = await aeroBridge.inspectArchive(path, pw);
+      setArchivePassphrase(pw);
+      setPromptOpen(false);
+      setPromptError(null);
       setManifest(data);
     } catch (err) {
+      if (isPassphraseRequiredError(err) || isInvalidPassphraseError(err)) {
+        setManifest(null);
+        setPromptError(isInvalidPassphraseError(err) ? normalizeCryptoError(err) : null);
+        setPromptOpen(true);
+        return;
+      }
       setManifest(null);
-      toast.error(err instanceof Error ? err.message : 'Failed to inspect archive');
+      toast.error(normalizeCryptoError(err));
     }
   }, []);
 
@@ -102,17 +123,18 @@ export default function RestoreView() {
   const handleVerify = async () => {
     if (!activePath) return;
     setVerifyState('verifying');
+    setJobProgress(null);
     try {
-      const ok = await aeroBridge.verifyArchive(activePath);
+      const ok = await aeroBridge.verifyArchive(activePath, setJobProgress, archivePassphrase);
       setVerifyState(ok ? 'ok' : 'corrupt');
-      if (ok) {
-        toast.success('BLAKE3 integrity check passed 100%.');
-      } else {
-        toast.error('Archive failed cryptographic verification.');
-      }
+      toast[ok ? 'success' : 'error'](
+        ok ? 'BLAKE3 integrity check passed 100%.' : 'Archive failed cryptographic verification.'
+      );
     } catch (err) {
       setVerifyState('idle');
-      toast.error(err instanceof Error ? err.message : 'Verification cancelled or failed');
+      toast.error(normalizeCryptoError(err));
+    } finally {
+      setJobProgress(null);
     }
   };
 
@@ -151,6 +173,7 @@ export default function RestoreView() {
   const handleRestore = async (paths: string[], silentApkInstall: boolean) => {
     if (!activePath) return;
     setRestoring(true);
+    setJobProgress(null);
     try {
       const res = await executeRestoreJob({
         activePath,
@@ -160,14 +183,18 @@ export default function RestoreView() {
         conflictPolicy,
         silentApkInstall,
         isTier2: tierStatus?.activeTier === 2,
+        restoreSms,
+        passphrase: archivePassphrase,
+        onProgress: setJobProgress,
       });
       setReceipt(res);
       useHistoryStore.getState().recordRestore(res.archiveName, res.summaryText);
       toast.success(res.summaryText);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Restore cancelled or failed');
+      toast.error(normalizeCryptoError(err));
     } finally {
       setRestoring(false);
+      setJobProgress(null);
     }
   };
 
@@ -227,82 +254,15 @@ export default function RestoreView() {
 
       {manifest ? (
         <>
-          <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold">{manifest.deviceModel}</p>
-                <p className="font-mono-tech text-xs text-[var(--ink-muted)]">
-                  Tier {manifest.tierUsed} · {manifest.entryCount} entries ·{' '}
-                  {formatBytes(manifest.totalOriginalBytes)} →{' '}
-                  {formatBytes(manifest.totalStoredBytes)} (
-                  {formatRatio(manifest.totalOriginalBytes, manifest.totalStoredBytes)})
-                </p>
-              </div>
-              {verifyState === 'ok' ? (
-                <StatusBadge tone="success" label="Verified" />
-              ) : verifyState === 'corrupt' ? (
-                <StatusBadge
-                  tone="danger"
-                  icon={<ShieldX className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />}
-                  label="Corrupt"
-                />
-              ) : null}
-            </div>
-
-            <div className="flex flex-wrap gap-2 text-[11px] text-[var(--ink-secondary)]">
-              <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono-tech tabular-nums">
-                Dedup saved: {formatBytes(manifest.dedupSavedBytes)}
-              </span>
-              <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono-tech tabular-nums">
-                JXL saved: {formatBytes(manifest.jxlSavedBytes)}
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <button
-                type="button"
-                disabled={verifyState === 'verifying'}
-                onClick={() => void handleVerify()}
-                className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold active:scale-[0.98] disabled:opacity-50"
-                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-              >
-                <ShieldCheck className="h-4 w-4" strokeWidth={2} />
-                <span>
-                  {verifyState === 'verifying'
-                    ? 'Verifying BLAKE3 Checksums…'
-                    : 'Verify Integrity (BLAKE3)'}
-                </span>
-              </button>
-              {confirmDelete ? (
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteArchive()}
-                    className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-xl px-4 text-xs font-semibold text-white active:scale-[0.98]"
-                    style={{ backgroundColor: 'var(--status-danger)' }}
-                  >
-                    Confirm Delete
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(false)}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98]"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 text-xs font-semibold text-[var(--status-danger)] active:scale-[0.98]"
-                >
-                  <Trash2 className="h-4 w-4" strokeWidth={2} />
-                  <span>Delete Archive</span>
-                </button>
-              )}
-            </div>
-          </section>
+          <ArchiveSummaryCard
+            manifest={manifest}
+            verifyState={verifyState}
+            confirmDelete={confirmDelete}
+            onVerify={() => void handleVerify()}
+            onRequestDelete={() => setConfirmDelete(true)}
+            onConfirmDelete={() => void handleDeleteArchive()}
+            onCancelDelete={() => setConfirmDelete(false)}
+          />
 
           <RestoreOptionsCard
             entries={manifest.entries}
@@ -310,6 +270,9 @@ export default function RestoreView() {
             onModeChange={setRestoreMode}
             conflictPolicy={conflictPolicy}
             onConflictPolicyChange={setConflictPolicy}
+            restoreSms={restoreSms}
+            onRestoreSmsChange={setRestoreSms}
+            isTier2={tierStatus?.activeTier === 2}
           />
 
           <ArchiveBrowser
@@ -328,6 +291,28 @@ export default function RestoreView() {
           />
         </>
       ) : null}
+
+      <RestoreProgressSheet
+        open={verifyState === 'verifying' || restoring}
+        title={verifyState === 'verifying' ? 'Verifying Archive (BLAKE3)' : 'Restoring Files'}
+        progress={jobProgress}
+        onCancel={() => {
+          setVerifyState('idle');
+          setRestoring(false);
+        }}
+      />
+
+      <PassphrasePromptSheet
+        open={promptOpen}
+        error={promptError}
+        onSubmit={(pw) => {
+          if (activePath) void openArchive(activePath, pw);
+        }}
+        onClose={() => {
+          setPromptOpen(false);
+          setPromptError(null);
+        }}
+      />
     </div>
   );
 }

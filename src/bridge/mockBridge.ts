@@ -44,6 +44,14 @@ let mockUsb: UsbLinkStatus = {
 };
 
 export const mockBridge = {
+  async getEngineInfo(): Promise<{ version: string; jxlAvailable: boolean; encryption: string }> {
+    return {
+      version: APP_VERSION,
+      jxlAvailable: true,
+      encryption: 'XChaCha20-Poly1305',
+    };
+  },
+
   async getTierStatus(): Promise<AccessTierStatus> {
     return { ...mockTier };
   },
@@ -114,7 +122,8 @@ export const mockBridge = {
     cancelledJobs.add(jobId);
   },
 
-  async inspectArchive(archivePath: string): Promise<ArchiveManifest> {
+  async inspectArchive(archivePath: string, _passphrase?: string): Promise<ArchiveManifest> {
+    void _passphrase;
     const match = SAMPLE_ARCHIVES.find((a) => a.filePath === archivePath);
     return {
       ...SAMPLE_MANIFEST,
@@ -128,8 +137,10 @@ export const mockBridge = {
 
   async verifyArchive(
     archivePath: string,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    _passphrase?: string
   ): Promise<boolean> {
+    void _passphrase;
     const result = await simulateTicks(
       `mock-verify-${Date.now()}`,
       Math.round(9.8 * GB),
@@ -147,8 +158,10 @@ export const mockBridge = {
     _archivePath: string,
     entryPaths: string[],
     _targetDir: string,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    _passphrase?: string
   ): Promise<number> {
+    void _passphrase;
     const result = await simulateTicks(
       `mock-extract-${Date.now()}`,
       Math.max(1, entryPaths.length) * Math.round(4 * MB),

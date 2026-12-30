@@ -18,6 +18,7 @@ import {
   ShieldAlert,
   Users,
 } from 'lucide-react';
+import { hasSensitiveCategories } from '../../bridge/cryptoBridge';
 import type { BackupCategoryId } from '../../bridge/types';
 import { SlidingTabs } from '../../components/ui/SlidingTabs';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -27,6 +28,7 @@ import {
   RESCUE_PRESET,
   useBackupStore,
 } from '../../store/useBackupStore';
+import { BackupEncryptionCard } from './BackupEncryptionCard';
 import { BackupProgressSheet } from './BackupProgressSheet';
 import { BackupSizeEstimate } from './BackupSizeEstimate';
 import { CustomFoldersPicker } from './CustomFoldersPicker';
@@ -82,6 +84,11 @@ export default function BackupWizardView() {
   const startBackup = useBackupStore((s) => s.startBackup);
 
   const [nameError, setNameError] = useState<string | null>(null);
+  const [encryptOverride, setEncryptOverride] = useState<boolean | null>(null);
+  const [passphrase, setPassphrase] = useState('');
+  const [confirmPassphrase, setConfirmPassphrase] = useState('');
+  const [passphraseError, setPassphraseError] = useState<string | null>(null);
+  const encryptEnabled = encryptOverride ?? hasSensitiveCategories(selected);
   const isTier2 = tierStatus?.activeTier === 2;
   const freeBytes =
     tierStatus &&
@@ -101,8 +108,19 @@ export default function BackupWizardView() {
       setNameError('Filename cannot contain slashes, "..", or special characters.');
       return;
     }
+    if (encryptEnabled) {
+      if (passphrase.length < 6) {
+        setPassphraseError('Passphrase must be at least 6 characters.');
+        return;
+      }
+      if (passphrase !== confirmPassphrase) {
+        setPassphraseError('Passphrases do not match.');
+        return;
+      }
+    }
     setNameError(null);
-    void startBackup();
+    setPassphraseError(null);
+    void startBackup(encryptEnabled ? passphrase : undefined);
   };
 
   const handleNameKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -227,6 +245,25 @@ export default function BackupWizardView() {
             />
           </Switch.Root>
         </div>
+
+        <BackupEncryptionCard
+          enabled={encryptEnabled}
+          onToggle={(next) => {
+            setEncryptOverride(next);
+            if (!next) setPassphraseError(null);
+          }}
+          passphrase={passphrase}
+          onPassphraseChange={(val) => {
+            setPassphrase(val);
+            if (passphraseError) setPassphraseError(null);
+          }}
+          confirmPassphrase={confirmPassphrase}
+          onConfirmChange={(val) => {
+            setConfirmPassphrase(val);
+            if (passphraseError) setPassphraseError(null);
+          }}
+          error={passphraseError}
+        />
 
         <BackupSizeEstimate selected={selected} />
 
