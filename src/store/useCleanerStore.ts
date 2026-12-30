@@ -3,13 +3,63 @@ import { toast } from 'sonner';
 import { aeroBridge } from '../bridge/aeroBridge';
 import type { DuplicateGroup, StorageScanResult } from '../bridge/types';
 
+const SCAN_STORAGE_KEY = 'aerobackup_last_scan_v1';
+
+interface PersistedScan {
+  scanResult: StorageScanResult;
+  duplicateGroups: DuplicateGroup[];
+}
+
+function loadPersistedScan(): PersistedScan | null {
+  try {
+    const raw = window.localStorage.getItem(SCAN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedScan>;
+    if (!parsed.scanResult || !Array.isArray(parsed.duplicateGroups)) return null;
+    return {
+      scanResult: parsed.scanResult,
+      duplicateGroups: parsed.duplicateGroups,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function savePersistedScan(scanResult: StorageScanResult, duplicateGroups: DuplicateGroup[]): void {
+  try {
+    const trimmedScan: StorageScanResult = scanResult.deviceBreakdown
+      ? {
+          ...scanResult,
+          deviceBreakdown: {
+            ...scanResult.deviceBreakdown,
+            apps: scanResult.deviceBreakdown.apps.slice(0, 200),
+          },
+        }
+      : scanResult;
+    const payload: PersistedScan = {
+      scanResult: trimmedScan,
+      duplicateGroups: duplicateGroups.slice(0, 120),
+    };
+    window.localStorage.setItem(SCAN_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota errors cleanly.
+  }
+}
+
+export interface ScanProgressState {
+  percent: number;
+  stage: string;
+}
+
 export interface CleanerStoreState {
   scanResult: StorageScanResult | null;
   duplicateGroups: DuplicateGroup[];
   selectedPathsForPurge: Set<string>;
   isScanning: boolean;
+  scanProgress: ScanProgressState | null;
   purgeSheetOpen: boolean;
   runFullScan: () => Promise<void>;
+  syncUsageStatsGranted: (granted: boolean) => void;
   togglePath: (path: string) => void;
   selectAllDuplicatesKeepingOne: () => void;
   clearSelection: () => void;
@@ -17,25 +67,68 @@ export interface CleanerStoreState {
   getSelectedBytes: () => number;
 }
 
+const initial = typeof window !== 'undefined' ? loadPersistedScan() : null;
+
 export const useCleanerStore = create<CleanerStoreState>((set, get) => ({
-  scanResult: null,
-  duplicateGroups: [],
+  scanResult: initial?.scanResult ?? null,
+  duplicateGroups: initial?.duplicateGroups ?? [],
   selectedPathsForPurge: new Set<string>(),
   isScanning: false,
+  scanProgress: null,
   purgeSheetOpen: false,
 
   runFullScan: async () => {
     if (get().isScanning) return;
-    set({ isScanning: true });
+    set({
+      isScanning: true,
+      scanProgress: { percent: 12, stage: 'Reading real disk capacity & free space...' },
+    });
+    const t1 = window.setTimeout(() => {
+      if (get().isScanning) {
+        set({ scanProgress: { percent: 38, stage: 'Measuring installed & system apps + icons...' } });
+      }
+    }, 350);
+    const t2 = window.setTimeout(() => {
+      if (get().isScanning) {
+        set({ scanProgress: { percent: 72, stage: 'Deep Rust scan of storage categories...' } });
+      }
+    }, 900);
     try {
       const scanResult = await aeroBridge.scanStorage();
+      set({ scanProgress: { percent: 92, stage: 'Detecting exact BLAKE3 file duplicates...' } });
       const duplicateGroups = await aeroBridge.findDuplicates();
-      set({ scanResult, duplicateGroups, isScanning: false });
+      savePersistedScan(scanResult, duplicateGroups);
+      set({
+        scanResult,
+        duplicateGroups,
+        isScanning: false,
+        scanProgress: { percent: 100, stage: 'Analysis complete' },
+      });
+      window.setTimeout(() => {
+        if (!get().isScanning) set({ scanProgress: null });
+      }, 280);
       toast.success('Storage analysis complete.');
     } catch (err) {
-      set({ isScanning: false });
+      set({ isScanning: false, scanProgress: null });
       toast.error(err instanceof Error ? err.message : 'Storage scan failed');
+    } finally {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
     }
+  },
+
+  syncUsageStatsGranted: (granted) => {
+    const current = get().scanResult;
+    if (!current || current.usageStatsGranted === granted) return;
+    const updated: StorageScanResult = {
+      ...current,
+      usageStatsGranted: granted,
+      deviceBreakdown: current.deviceBreakdown
+        ? { ...current.deviceBreakdown, usageStatsGranted: granted }
+        : undefined,
+    };
+    set({ scanResult: updated });
+    savePersistedScan(updated, get().duplicateGroups);
   },
 
   togglePath: (path) => {
@@ -51,7 +144,6 @@ export const useCleanerStore = create<CleanerStoreState>((set, get) => ({
   selectAllDuplicatesKeepingOne: () => {
     const next = new Set(get().selectedPathsForPurge);
     for (const group of get().duplicateGroups) {
-      // Keep the first copy; mark every extra exact copy for safe purge
       for (let i = 1; i < group.paths.length; i += 1) {
         next.add(group.paths[i]);
       }

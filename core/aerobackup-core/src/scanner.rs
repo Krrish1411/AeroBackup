@@ -32,6 +32,8 @@ pub struct MessagingBuckets {
     pub sent_bytes: u64,
     pub voice_docs_bytes: u64,
     pub cache_statuses_bytes: u64,
+    #[serde(default)]
+    pub telegram_bytes: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -64,8 +66,11 @@ fn now_ms() -> u64 {
 
 fn classify_path(path: &Path) -> &'static str {
     let lower = path.to_string_lossy().to_ascii_lowercase();
-    if lower.contains("whatsapp") || lower.contains("telegram") {
-        return "WhatsApp/Telegram";
+    if lower.contains("whatsapp") {
+        return "WhatsApp";
+    }
+    if lower.contains("telegram") {
+        return "Telegram";
     }
     let ext = path
         .extension()
@@ -78,7 +83,7 @@ fn classify_path(path: &Path) -> &'static str {
         "mp3" | "aac" | "ogg" | "flac" | "wav" | "m4a" => "Audio",
         "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "txt" | "md" => "Documents",
         "apk" | "apks" | "xapk" => "APKs",
-        "zip" | "7z" | "rar" | "tar" | "gz" | "aerobackup" => "Archives",
+        "zip" | "7z" | "rar" | "tar" | "gz" | "xz" | "aerobackup" => "Archives",
         _ => "Other",
     }
 }
@@ -103,6 +108,7 @@ pub fn scan_storage(root_paths: &[String], cancel: &AtomicBool) -> AeroResult<St
         sent_bytes: 0,
         voice_docs_bytes: 0,
         cache_statuses_bytes: 0,
+        telegram_bytes: 0,
     };
 
     for root in root_paths {
@@ -149,7 +155,7 @@ pub fn scan_storage(root_paths: &[String], cancel: &AtomicBool) -> AeroResult<St
                 mtime_ms,
                 category: category.to_string(),
             };
-            if category == "WhatsApp/Telegram" {
+            if category == "WhatsApp" {
                 if lower.contains("sent") {
                     messaging.sent_bytes = messaging.sent_bytes.saturating_add(size);
                     whatsapp_sent_files.push(item.clone());
@@ -162,6 +168,8 @@ pub fn scan_storage(root_paths: &[String], cancel: &AtomicBool) -> AeroResult<St
                 } else {
                     messaging.received_bytes = messaging.received_bytes.saturating_add(size);
                 }
+            } else if category == "Telegram" {
+                messaging.telegram_bytes = messaging.telegram_bytes.saturating_add(size);
             }
 
             if category == "APKs" {

@@ -174,10 +174,12 @@ export function createSampleScanResult(): StorageScanResult {
       { category: 'Videos', bytes: Math.round(24.1 * GB), fileCount: 312 },
       { category: 'Photos', bytes: Math.round(18.6 * GB), fileCount: 5412 },
       { category: 'Installed Apps', bytes: userAppsTotalBytes, fileCount: userApps.length },
-      { category: 'WhatsApp/Telegram', bytes: Math.round(9.8 * GB), fileCount: 3104 },
+      { category: 'WhatsApp', bytes: Math.round(8.0 * GB), fileCount: 2540 },
       { category: 'Documents', bytes: Math.round(6.2 * GB), fileCount: 842 },
       { category: 'System & Protected Data', bytes: Math.round(4.6 * GB), fileCount: 0 },
       { category: 'APKs', bytes: Math.round(4.1 * GB), fileCount: 39 },
+      { category: 'Telegram', bytes: Math.round(1.8 * GB), fileCount: 564 },
+      { category: 'Archives', bytes: Math.round(1.2 * GB), fileCount: 14 },
       { category: 'System Apps', bytes: systemAppsTotalBytes, fileCount: sysApps.length },
     ],
     deviceBreakdown: {

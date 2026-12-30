@@ -14,6 +14,7 @@ import { isNativeAndroid, setNativeStatusBarStyle } from '../bridge/aeroBridge';
 import { useKeyboardInset } from '../lib/useKeyboardInset';
 import { APP_NAME } from '../lib/version';
 import { useAppStore, type AppTab } from '../store/useAppStore';
+import { useCleanerStore } from '../store/useCleanerStore';
 import { useThemeStore } from '../store/useThemeStore';
 import { StatusBadge } from './ui/StatusBadge';
 
@@ -43,11 +44,18 @@ export function AppShell({ children }: AppShellProps) {
   const { keyboardOpen } = useKeyboardInset();
 
   useEffect(() => {
-    void refreshTierStatus();
+    const syncAll = async () => {
+      await refreshTierStatus();
+      const usageGranted = useAppStore.getState().tierStatus?.usageStatsGranted;
+      if (typeof usageGranted === 'boolean') {
+        useCleanerStore.getState().syncUsageStatsGranted(usageGranted);
+      }
+    };
+    void syncAll();
     if (!isNativeAndroid()) return;
     let handle: { remove: () => Promise<void> } | null = null;
     void CapacitorApp.addListener('appStateChange', ({ isActive }) => {
-      if (isActive) void refreshTierStatus();
+      if (isActive) void syncAll();
     }).then((h) => {
       handle = h;
     });
