@@ -8,12 +8,17 @@ use blake3::Hasher;
 use serde::{Deserialize, Serialize};
 
 use crate::codec::train_metadata_dict;
+use crate::crypto::{
+    encrypt_block, make_nonce, CryptoContext, CRYPTO_HEADER_LEN, DOMAIN_INDEX, DOMAIN_MANIFEST,
+};
 use crate::error::{AeroError, AeroResult};
 use crate::format::{
-    ArchiveFooter, ArchiveHeader, ArchiveManifest, ChunkLocation, ManifestEntry, FLAG_HAS_JXL,
-    FLAG_HAS_ZSTD_DICT, HEADER_LEN,
+    ArchiveFooter, ArchiveHeader, ArchiveManifest, ChunkLocation, ManifestEntry,
+    FLAG_ENCRYPTED_CHACHA20, FLAG_HAS_JXL, FLAG_HAS_ZSTD_DICT, HEADER_LEN,
 };
-use crate::writer_chunks::{file_mtime_ms, stream_entry, WriterState};
+use crate::writer_chunks::{
+    file_mtime_ms, stream_entry, write_compressed_block, WriterState,
+};
 
 const IO_BUF_CAPACITY: usize = 64 * 1024;
 const DICT_SAMPLE_MAX_BYTES: u64 = 64 * 1024;
@@ -35,6 +40,8 @@ pub struct WriteOptions {
     pub android_sdk: u32,
     pub tier_used: u8,
     pub app_version: String,
+    #[serde(default)]
+    pub passphrase: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -86,20 +93,6 @@ fn cleanup_tmp(tmp_path: &Path) {
     let _ = fs::remove_file(tmp_path);
 }
 
-fn write_compressed_block(
-    writer: &mut BufWriter<File>,
-    raw_json: &[u8],
-    level: i32,
-) -> AeroResult<(Vec<u8>, u32)> {
-    let compressed = zstd::bulk::compress(raw_json, level.clamp(1, 22))
-        .map_err(|e| AeroError::CodecError(format!("metadata compress failed: {e}")))?;
-    let stored_len = u32::try_from(compressed.len())
-        .map_err(|_| AeroError::InvalidArgument("metadata block exceeds u32 max".to_string()))?;
-    writer.write_all(&stored_len.to_le_bytes())?;
-    writer.write_all(&compressed)?;
-    Ok((compressed, stored_len))
-}
-
 /// Streams input files into a deduplicated `.aerobackup` v1 archive with atomic rename.
 pub fn create_archive(
     entries: &[InputEntry],
@@ -121,11 +114,16 @@ pub fn create_archive(
     let file = File::create(&tmp_path)?;
     let mut writer = BufWriter::with_capacity(IO_BUF_CAPACITY, file);
 
+    let crypto = CryptoContext::from_opt_passphrase(options.passphrase.as_deref())?;
     let created_unix_ms = now_unix_ms();
     let placeholder_header = ArchiveHeader::new(0, created_unix_ms);
     writer.write_all(&placeholder_header.to_bytes())?;
-
     let mut offset = HEADER_LEN as u64;
+    if let Some(ref ctx) = crypto {
+        writer.write_all(&ctx.header.to_bytes())?;
+        offset = offset.saturating_add(CRYPTO_HEADER_LEN as u64);
+    }
+
     let dict_samples = collect_dict_samples(entries);
     let dict_bytes = if dict_samples.len() >= MIN_DICT_SAMPLES {
         let refs: Vec<&[u8]> = dict_samples.iter().map(|s| s.as_slice()).collect();
@@ -137,11 +135,20 @@ pub fn create_archive(
     let mut dict_offset = 0u64;
     let mut dict_len = 0u32;
     if let Some(ref db) = dict_bytes {
+        let stored_dict = match crypto {
+            Some(ref ctx) => encrypt_block(
+                &ctx.key,
+                &make_nonce(&ctx.header.nonce_prefix, DOMAIN_INDEX, 1),
+                b"dict",
+                db,
+            )?,
+            None => db.clone(),
+        };
         dict_offset = offset;
-        dict_len = u32::try_from(db.len())
+        dict_len = u32::try_from(stored_dict.len())
             .map_err(|_| AeroError::InvalidArgument("dictionary exceeds u32 max".to_string()))?;
-        writer.write_all(db)?;
-        offset = offset.saturating_add(db.len() as u64);
+        writer.write_all(&stored_dict)?;
+        offset = offset.saturating_add(stored_dict.len() as u64);
     }
 
     let mut state = WriterState::new(offset);
@@ -158,6 +165,7 @@ pub fn create_archive(
                 entry,
                 options,
                 dict_bytes.as_deref(),
+                crypto.as_ref(),
                 cancel,
             )?;
 
@@ -187,8 +195,14 @@ pub fn create_archive(
         let chunk_index_offset = state.cursor_offset;
         let index_list: Vec<ChunkLocation> = state.chunk_map.values().cloned().collect();
         let index_json = serde_json::to_vec(&index_list)?;
-        let (index_compressed, index_stored_len) =
-            write_compressed_block(&mut writer, &index_json, options.compression_level)?;
+        let (index_compressed, index_stored_len) = write_compressed_block(
+            &mut writer,
+            &index_json,
+            options.compression_level,
+            crypto.as_ref(),
+            DOMAIN_INDEX,
+            b"index",
+        )?;
         let manifest_offset = chunk_index_offset
             .saturating_add(4)
             .saturating_add(index_stored_len as u64);
@@ -209,8 +223,14 @@ pub fn create_archive(
         };
 
         let manifest_json = serde_json::to_vec(&manifest)?;
-        let (manifest_compressed, manifest_stored_len) =
-            write_compressed_block(&mut writer, &manifest_json, options.compression_level)?;
+        let (manifest_compressed, manifest_stored_len) = write_compressed_block(
+            &mut writer,
+            &manifest_json,
+            options.compression_level,
+            crypto.as_ref(),
+            DOMAIN_MANIFEST,
+            b"manifest",
+        )?;
 
         let mut flags = 0u32;
         if state.has_jxl_chunks {
@@ -218,6 +238,9 @@ pub fn create_archive(
         }
         if dict_bytes.is_some() {
             flags |= FLAG_HAS_ZSTD_DICT;
+        }
+        if crypto.is_some() {
+            flags |= FLAG_ENCRYPTED_CHACHA20;
         }
 
         let mut final_header = ArchiveHeader::new(flags, created_unix_ms);
@@ -233,6 +256,9 @@ pub fn create_archive(
 
         let mut footer_hasher = Hasher::new();
         footer_hasher.update(&header_bytes);
+        if let Some(ref ctx) = crypto {
+            footer_hasher.update(&ctx.header.to_bytes());
+        }
         footer_hasher.update(&index_compressed);
         footer_hasher.update(&manifest_compressed);
         let full_hash = footer_hasher.finalize();
@@ -298,6 +324,7 @@ mod tests {
             android_sdk: 35,
             tier_used: 1,
             app_version: "0.1.0".to_string(),
+            passphrase: None,
         };
         let cancel = AtomicBool::new(false);
         let manifest = create_archive(&entries, &out.to_string_lossy(), &options, &cancel, |_| {})?;

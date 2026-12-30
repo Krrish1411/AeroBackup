@@ -54,6 +54,16 @@ fn read_jstring(env: &mut JNIEnv, input: &JString) -> Result<String, String> {
         .map_err(|e| format!("invalid jstring: {e}"))
 }
 
+fn read_opt_jstring(env: &mut JNIEnv, input: &JString) -> Option<String> {
+    if input.is_null() {
+        return None;
+    }
+    env.get_string(input)
+        .ok()
+        .map(|s| String::from(s))
+        .filter(|s| !s.is_empty())
+}
+
 fn to_jstring(env: &mut JNIEnv, value: String) -> jstring {
     match env.new_string(value) {
         Ok(s) => s.into_raw(),
@@ -161,13 +171,15 @@ pub extern "system" fn Java_io_github_krrish1411_aerobackup_AeroCoreNative_nativ
     mut env: JNIEnv,
     _class: JClass,
     archive_path: JString,
+    passphrase: JString,
 ) -> jstring {
     run_guarded(&mut env, |env| {
         let path = match read_jstring(env, &archive_path) {
             Ok(v) => v,
             Err(e) => return json_err(-10, &e),
         };
-        match inspect_archive(&path) {
+        let pw = read_opt_jstring(env, &passphrase);
+        match inspect_archive(&path, pw.as_deref()) {
             Ok(manifest) => json_ok(&manifest),
             Err(e) => aero_err_json(&e),
         }
@@ -180,6 +192,7 @@ pub extern "system" fn Java_io_github_krrish1411_aerobackup_AeroCoreNative_nativ
     _class: JClass,
     job_id: JString,
     archive_path: JString,
+    passphrase: JString,
 ) -> jstring {
     run_guarded(&mut env, |env| {
         let id = match read_jstring(env, &job_id) {
@@ -190,9 +203,10 @@ pub extern "system" fn Java_io_github_krrish1411_aerobackup_AeroCoreNative_nativ
             Ok(v) => v,
             Err(e) => return json_err(-10, &e),
         };
+        let pw = read_opt_jstring(env, &passphrase);
         let flag = register_job(&id);
         let on_progress = make_progress_callback(id.clone(), Instant::now());
-        let result = verify_archive(&path, &flag, on_progress);
+        let result = verify_archive(&path, pw.as_deref(), &flag, on_progress);
         unregister_job(&id);
         match result {
             Ok(report) => json_ok(&report),
@@ -209,6 +223,7 @@ pub extern "system" fn Java_io_github_krrish1411_aerobackup_AeroCoreNative_nativ
     archive_path: JString,
     selected_json: JString,
     dest_dir: JString,
+    passphrase: JString,
 ) -> jstring {
     run_guarded(&mut env, |env| {
         let id = match read_jstring(env, &job_id) {
@@ -231,9 +246,10 @@ pub extern "system" fn Java_io_github_krrish1411_aerobackup_AeroCoreNative_nativ
             Ok(v) => v,
             Err(e) => return json_err(-2, &e.to_string()),
         };
+        let pw = read_opt_jstring(env, &passphrase);
         let flag = register_job(&id);
         let on_progress = make_progress_callback(id.clone(), Instant::now());
-        let result = extract_entries(&path, &selected, &dest, &flag, on_progress);
+        let result = extract_entries(&path, &selected, &dest, pw.as_deref(), &flag, on_progress);
         unregister_job(&id);
         match result {
             Ok(count) => json_ok(&count),

@@ -1,4 +1,6 @@
-use serde::{Deserialize, Serialize};
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use base64::Engine;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::error::{AeroError, AeroResult};
 
@@ -95,12 +97,6 @@ impl ArchiveHeader {
             });
         }
         let flags = u32::from_le_bytes([buf[8], buf[9], buf[10], buf[11]]);
-        if (flags & FLAG_ENCRYPTED_CHACHA20) != 0 {
-            return Err(AeroError::UnsupportedVersion {
-                major: version_major,
-                minor: version_minor,
-            });
-        }
         let created_unix_ms = u64::from_le_bytes([
             buf[12], buf[13], buf[14], buf[15], buf[16], buf[17], buf[18], buf[19],
         ]);
@@ -171,13 +167,47 @@ impl ArchiveFooter {
     }
 }
 
+/// Serializes `[u8; 32]` as 43-char URL-safe unpadded base64 (~65% smaller than JSON array).
+/// Deserializes either base64 string OR legacy 32-element integer array for backward compatibility.
+mod hash_b64 {
+    use super::*;
+
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum HashRepr {
+        B64(String),
+        Bytes(Vec<u8>),
+    }
+
+    pub fn serialize<S: Serializer>(hash: &[u8; 32], ser: S) -> Result<S::Ok, S::Error> {
+        ser.serialize_str(&URL_SAFE_NO_PAD.encode(hash))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(de: D) -> Result<[u8; 32], D::Error> {
+        let bytes = match HashRepr::deserialize(de)? {
+            HashRepr::B64(s) => URL_SAFE_NO_PAD.decode(s).map_err(serde::de::Error::custom)?,
+            HashRepr::Bytes(v) => v,
+        };
+        bytes
+            .try_into()
+            .map_err(|_| serde::de::Error::custom("chunk hash must be 32 bytes"))
+    }
+}
+
+fn is_zero_u64(v: &u64) -> bool {
+    *v == 0
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChunkLocation {
+    #[serde(with = "hash_b64")]
     pub hash: [u8; 32],
     pub offset: u64,
     pub stored_len: u32,
     pub raw_len: u32,
     pub codec: u8,
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub chunk_index: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -242,7 +272,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_bad_magic_and_reserved_encryption_flag() {
+    fn rejects_bad_magic_and_allows_encryption_flag() {
         let mut bad = ArchiveHeader::new(0, 1).to_bytes();
         bad[0] = b'X';
         assert!(matches!(
@@ -251,10 +281,8 @@ mod tests {
         ));
 
         let encrypted = ArchiveHeader::new(FLAG_ENCRYPTED_CHACHA20, 1).to_bytes();
-        assert!(matches!(
-            ArchiveHeader::from_bytes(&encrypted),
-            Err(AeroError::UnsupportedVersion { major: 1, minor: 0 })
-        ));
+        let parsed = ArchiveHeader::from_bytes(&encrypted).expect("encryption flag allowed");
+        assert_eq!(parsed.flags & FLAG_ENCRYPTED_CHACHA20, FLAG_ENCRYPTED_CHACHA20);
 
         let mut bad_footer = [0u8; FOOTER_LEN];
         bad_footer[44..48].copy_from_slice(b"NOPE");

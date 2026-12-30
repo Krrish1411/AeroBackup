@@ -32,6 +32,12 @@ pub enum AeroError {
 
     #[error("Invalid argument: {0}")]
     InvalidArgument(String),
+
+    #[error("Passphrase required to open encrypted archive")]
+    PassphraseRequired,
+
+    #[error("Invalid passphrase or corrupted encrypted block")]
+    InvalidPassphrase,
 }
 
 impl AeroError {
@@ -48,6 +54,8 @@ impl AeroError {
             Self::EntryNotFound(_) => -8,
             Self::Cancelled => -9,
             Self::InvalidArgument(_) => -10,
+            Self::PassphraseRequired => -11,
+            Self::InvalidPassphrase => -12,
         }
     }
 }

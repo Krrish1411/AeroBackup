@@ -3,7 +3,7 @@ use std::fs::{self, File};
 use std::io::{BufWriter, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use blake3::Hasher;
 
@@ -18,10 +18,11 @@ pub fn extract_entries(
     path: &str,
     selected_paths: &[String],
     dest_dir: &str,
+    passphrase: Option<&str>,
     cancel: &AtomicBool,
     mut on_progress: impl FnMut(ProgressUpdate),
 ) -> AeroResult<u64> {
-    let mut opened = open_and_validate(path)?;
+    let mut opened = open_and_validate(path, passphrase)?;
     let filter: Option<HashSet<&str>> = if selected_paths.is_empty() {
         None
     } else {
@@ -70,13 +71,23 @@ pub fn extract_entries(
                 .get(hash_hex)
                 .ok_or_else(|| AeroError::EntryNotFound(hash_hex.clone()))?
                 .clone();
-            let raw = read_and_decode_chunk(&mut opened.file, &loc, opened.dict.as_deref())?;
+            let raw = read_and_decode_chunk(
+                &mut opened.file,
+                &loc,
+                opened.dict.as_deref(),
+                opened.crypto.as_ref(),
+            )?;
             hasher.update(&raw);
             writer.write_all(&raw)?;
             processed = processed.saturating_add(raw.len() as u64);
         }
         writer.flush()?;
-        drop(writer);
+        let inner_file = writer.into_inner().map_err(|e| AeroError::Io(e.into_error()))?;
+        if entry.mtime_ms > 0 {
+            let target_time = UNIX_EPOCH + Duration::from_millis(entry.mtime_ms);
+            let _ = inner_file.set_modified(target_time);
+        }
+        drop(inner_file);
 
         if hasher.finalize().to_hex().as_str() != entry.file_blake3_hex {
             let _ = fs::remove_file(&target_path);

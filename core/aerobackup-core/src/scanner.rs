@@ -1,4 +1,5 @@
-use std::collections::HashMap;
+use std::cmp::{Ordering as CmpOrdering, Reverse};
+use std::collections::{BinaryHeap, HashMap};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -94,12 +95,42 @@ fn is_empty_dir(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+const TOP_LARGEST_CAP: usize = 50;
+
+struct SizeOrderedFile(FileItem);
+
+impl PartialEq for SizeOrderedFile {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.size_bytes == other.0.size_bytes && self.0.path == other.0.path
+    }
+}
+impl Eq for SizeOrderedFile {}
+impl PartialOrd for SizeOrderedFile {
+    fn partial_cmp(&self, other: &Self) -> Option<CmpOrdering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for SizeOrderedFile {
+    fn cmp(&self, other: &Self) -> CmpOrdering {
+        self.0
+            .size_bytes
+            .cmp(&other.0.size_bytes)
+            .then_with(|| self.0.path.cmp(&other.0.path))
+    }
+}
+
+fn has_path_segment(path: &Path, seg: &str) -> bool {
+    path.components()
+        .any(|c| c.as_os_str().to_string_lossy().eq_ignore_ascii_case(seg))
+}
+
 /// Walks `root_paths` skipping symlinks and builds category, large-file, APK, and messaging summaries.
 pub fn scan_storage(root_paths: &[String], cancel: &AtomicBool) -> AeroResult<StorageScanResult> {
     let mut total_used_bytes = 0u64;
     let mut total_file_count = 0u64;
     let mut cat_map: HashMap<&'static str, (u64, u64)> = HashMap::new();
-    let mut all_files: Vec<FileItem> = Vec::new();
+    let mut largest_heap: BinaryHeap<Reverse<SizeOrderedFile>> =
+        BinaryHeap::with_capacity(TOP_LARGEST_CAP + 1);
     let mut old_apks: Vec<FileItem> = Vec::new();
     let mut empty_folders: Vec<String> = Vec::new();
     let mut whatsapp_sent_files: Vec<FileItem> = Vec::new();
@@ -140,7 +171,6 @@ pub fn scan_storage(root_paths: &[String], cancel: &AtomicBool) -> AeroResult<St
                 .map(|d| d.as_millis() as u64)
                 .unwrap_or(0);
             let category = classify_path(path);
-            let lower = path.to_string_lossy().to_ascii_lowercase();
 
             total_used_bytes = total_used_bytes.saturating_add(size);
             total_file_count = total_file_count.saturating_add(1);
@@ -156,14 +186,21 @@ pub fn scan_storage(root_paths: &[String], cancel: &AtomicBool) -> AeroResult<St
                 category: category.to_string(),
             };
             if category == "WhatsApp" {
-                if lower.contains("sent") {
+                let is_wa_sent = has_path_segment(path, "sent");
+                let is_wa_cache_or_status = has_path_segment(path, ".statuses")
+                    || has_path_segment(path, "cache")
+                    || has_path_segment(path, ".shared");
+                let is_wa_voice_or_doc = has_path_segment(path, "whatsapp voice notes")
+                    || has_path_segment(path, "whatsapp documents")
+                    || has_path_segment(path, "whatsapp audio");
+                if is_wa_sent {
                     messaging.sent_bytes = messaging.sent_bytes.saturating_add(size);
                     whatsapp_sent_files.push(item.clone());
-                } else if lower.contains("status") || lower.contains("cache") {
+                } else if is_wa_cache_or_status {
                     messaging.cache_statuses_bytes =
                         messaging.cache_statuses_bytes.saturating_add(size);
                     whatsapp_sent_files.push(item.clone());
-                } else if lower.contains("voice") || lower.contains("document") {
+                } else if is_wa_voice_or_doc {
                     messaging.voice_docs_bytes = messaging.voice_docs_bytes.saturating_add(size);
                 } else {
                     messaging.received_bytes = messaging.received_bytes.saturating_add(size);
@@ -175,14 +212,17 @@ pub fn scan_storage(root_paths: &[String], cancel: &AtomicBool) -> AeroResult<St
             if category == "APKs" {
                 old_apks.push(item.clone());
             }
-            all_files.push(item);
+            largest_heap.push(Reverse(SizeOrderedFile(item)));
+            if largest_heap.len() > TOP_LARGEST_CAP {
+                largest_heap.pop();
+            }
         }
     }
 
-    all_files.sort_by_key(|a| std::cmp::Reverse(a.size_bytes));
-    all_files.truncate(50);
-    old_apks.sort_by_key(|a| std::cmp::Reverse(a.size_bytes));
-    whatsapp_sent_files.sort_by_key(|a| std::cmp::Reverse(a.size_bytes));
+    let mut largest_files: Vec<FileItem> = largest_heap.into_iter().map(|r| r.0 .0).collect();
+    largest_files.sort_by_key(|a| Reverse(a.size_bytes));
+    old_apks.sort_by_key(|a| Reverse(a.size_bytes));
+    whatsapp_sent_files.sort_by_key(|a| Reverse(a.size_bytes));
     whatsapp_sent_files.truncate(200);
 
     let mut categories: Vec<CategoryBreakdown> = cat_map
@@ -193,13 +233,13 @@ pub fn scan_storage(root_paths: &[String], cancel: &AtomicBool) -> AeroResult<St
             file_count,
         })
         .collect();
-    categories.sort_by_key(|a| std::cmp::Reverse(a.bytes));
+    categories.sort_by_key(|a| Reverse(a.bytes));
 
     Ok(StorageScanResult {
         total_used_bytes,
         total_file_count,
         categories,
-        largest_files: all_files,
+        largest_files,
         old_apks,
         empty_folders,
         whatsapp_sent_files,

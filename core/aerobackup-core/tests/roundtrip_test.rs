@@ -30,6 +30,7 @@ fn default_opts() -> WriteOptions {
         android_sdk: 35,
         tier_used: 1,
         app_version: "0.1.0-test".to_string(),
+        passphrase: None,
     }
 }
 
@@ -99,7 +100,7 @@ fn dedup_compression_and_single_file_restore() {
     let raw_total = (compressible.len() * 3 + random.len()) as u64;
     assert!(archive_file_len < raw_total / 2);
 
-    let inspected = inspect_archive(&archive_str).expect("inspect");
+    let inspected = inspect_archive(&archive_str, None).expect("inspect");
     assert_eq!(inspected.entry_count, 4);
 
     let restore_dir = dir.join("restore");
@@ -107,6 +108,7 @@ fn dedup_compression_and_single_file_restore() {
         &archive_str,
         &["docs/b.txt".to_string()],
         &restore_dir.to_string_lossy(),
+        None,
         &cancel,
         |_| {},
     )
@@ -144,7 +146,7 @@ fn tamper_detection_catches_one_byte_corruption() {
     )
     .expect("create");
 
-    let report = verify_archive(&archive_str, &cancel, |_| {}).expect("clean verify");
+    let report = verify_archive(&archive_str, None, &cancel, |_| {}).expect("clean verify");
     assert!(report.ok);
 
     // Flip 1 byte inside the first chunk frame payload (after 64B header + 9B frame prefix)
@@ -163,7 +165,7 @@ fn tamper_detection_catches_one_byte_corruption() {
     f.write_all(&byte).expect("write byte");
     drop(f);
 
-    let err = verify_archive(&archive_str, &cancel, |_| {});
+    let err = verify_archive(&archive_str, None, &cancel, |_| {});
     assert!(matches!(err, Err(AeroError::ChecksumMismatch { .. })));
 
     let _ = fs::remove_dir_all(&dir);
@@ -235,7 +237,7 @@ fn zero_byte_file_roundtrip() {
     .expect("create empty archive");
     assert_eq!(manifest.entry_count, 1);
 
-    let report = verify_archive(&archive_str, &cancel, |_| {}).expect("verify empty archive");
+    let report = verify_archive(&archive_str, None, &cancel, |_| {}).expect("verify empty archive");
     assert!(report.ok);
 
     let restore_dir = dir.join("restore");
@@ -243,6 +245,7 @@ fn zero_byte_file_roundtrip() {
         &archive_str,
         &[],
         &restore_dir.to_string_lossy(),
+        None,
         &cancel,
         |_| {},
     )

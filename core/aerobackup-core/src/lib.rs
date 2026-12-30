@@ -2,6 +2,7 @@ mod archive_extract;
 pub mod archive_reader;
 pub mod archive_writer;
 pub mod codec;
+pub mod crypto;
 pub mod error;
 pub mod format;
 #[cfg(feature = "android-jni")]
@@ -41,6 +42,8 @@ mod tests {
             AeroError::EntryNotFound("missing.txt".to_string()),
             AeroError::Cancelled,
             AeroError::InvalidArgument("bad".to_string()),
+            AeroError::PassphraseRequired,
+            AeroError::InvalidPassphrase,
         ];
 
         let mut seen = HashSet::new();
@@ -49,6 +52,6 @@ mod tests {
             assert!(code < 0, "expected negative code, got {code}");
             assert!(seen.insert(code), "duplicate error code {code}");
         }
-        assert_eq!(seen.len(), 10);
+        assert_eq!(seen.len(), 12);
     }
 }
