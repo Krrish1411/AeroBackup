@@ -9,6 +9,7 @@ import type {
   RestoreConflictPolicy,
   RestoreMode,
 } from '../../bridge/types';
+import type { RestoreReceipt } from './RestoreVerificationReceipt';
 
 export interface RunRestoreParams {
   activePath: string;
@@ -28,13 +29,23 @@ export async function executeRestoreJob({
   conflictPolicy,
   silentApkInstall,
   isTier2,
-}: RunRestoreParams): Promise<string> {
+}: RunRestoreParams): Promise<RestoreReceipt> {
+  const archiveName = activePath.split('/').pop() ?? activePath;
   const targetRoot =
     restoreMode === 'system'
       ? `/storage/emulated/0/AeroBackup/.restore_staging/job-${Date.now()}`
       : '/storage/emulated/0/AeroBackup/Restored';
   const count = await aeroBridge.extractEntries(activePath, paths, targetRoot);
   const notes: string[] = [];
+
+  let contactsInserted = 0;
+  let contactsSkipped = 0;
+  let callLogsInserted = 0;
+  let calendarInserted = 0;
+  let mediaRestored = 0;
+  let mediaSkipped = 0;
+  let appsInstalled = 0;
+  let appDataBuckets = 0;
 
   try {
     if (restoreMode === 'system') {
@@ -51,6 +62,12 @@ export async function executeRestoreJob({
         restoreMediaInPlace: true,
         cleanupStaging: false,
       });
+      contactsInserted = sys.contactsInserted;
+      contactsSkipped = sys.contactsSkipped;
+      callLogsInserted = sys.callLogsInserted;
+      calendarInserted = sys.calendarInserted;
+      mediaRestored = sys.mediaRestored;
+      mediaSkipped = sys.mediaSkipped;
       if (sys.mediaRestored > 0) notes.push(`${sys.mediaRestored} files restored (Gallery synced)`);
       if (sys.contactsInserted > 0) notes.push(`${sys.contactsInserted} contacts imported`);
       if (sys.callLogsInserted > 0) notes.push(`${sys.callLogsInserted} call logs restored`);
@@ -63,6 +80,7 @@ export async function executeRestoreJob({
       const restored = await aeroBridge
         .restoreAppDataFolders(targetRoot)
         .catch(() => ({ restoredBuckets: 0 }));
+      appDataBuckets = restored.restoredBuckets;
       if (restored.restoredBuckets > 0) {
         notes.push(`${restored.restoredBuckets} app data buckets restored`);
       }
@@ -73,21 +91,37 @@ export async function executeRestoreJob({
       .map((p) => `${targetRoot}/${p}`);
     if (apkPaths.length > 0 && silentApkInstall && isTier2) {
       const installRes = await aeroBridge.batchInstallApksSilent(apkPaths);
+      appsInstalled = installRes.installed;
       notes.push(`Installed ${installRes.installed} app bundles via Shizuku`);
     } else if (apkPaths.length > 0) {
       const bundleRes = await installApkBundles(apkPaths);
+      appsInstalled = bundleRes.launched;
       notes.push(`Opened installer for ${bundleRes.launched}/${bundleRes.totalBundles} app bundles`);
     }
 
-    if (restoreMode === 'folder') {
-      if (paths.some((p) => p.toLowerCase().endsWith('contacts.vcf'))) {
-        notes.push('Tap contacts.vcf in your file manager to import contacts');
-      }
-      const baseMsg = `Restored ${count} ${count === 1 ? 'file' : 'files'} to Internal Storage/AeroBackup/Restored/`;
-      return notes.length > 0 ? `${baseMsg} · ${notes.join(' · ')}` : baseMsg;
-    }
+    const summaryText =
+      restoreMode === 'folder'
+        ? notes.length > 0
+          ? `Restored ${count} files to Internal Storage/AeroBackup/Restored/ · ${notes.join(' · ')}`
+          : `Restored ${count} ${count === 1 ? 'file' : 'files'} to Internal Storage/AeroBackup/Restored/`
+        : notes.length > 0
+          ? notes.join(' · ')
+          : `Processed ${count} entries.`;
 
-    return notes.length > 0 ? notes.join(' · ') : `Processed ${count} entries.`;
+    return {
+      summaryText,
+      mode: restoreMode,
+      completedAtMs: Date.now(),
+      archiveName,
+      contactsInserted,
+      contactsSkipped,
+      callLogsInserted,
+      calendarInserted,
+      mediaRestored,
+      mediaSkipped,
+      appsInstalled,
+      appDataBuckets,
+    };
   } finally {
     if (restoreMode === 'system') {
       await cleanupRestoreStaging(targetRoot).catch(() => undefined);

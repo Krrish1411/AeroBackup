@@ -1,11 +1,18 @@
 import { useMemo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import * as Switch from '@radix-ui/react-switch';
-import { Check, FolderDown, Search } from 'lucide-react';
+import { Check, Eye, FolderDown, Search } from 'lucide-react';
+import {
+  cleanupPreviewCache,
+  extractPreviewFile,
+  type PreviewFileResult,
+} from '../../bridge/systemRestoreBridge';
 import type { ManifestEntry } from '../../bridge/types';
+import { FilePreviewSheet } from '../../components/FilePreviewSheet';
 import { formatBytes, middleTruncate } from '../../lib/formatBytes';
 
 interface ArchiveBrowserProps {
+  archivePath: string;
   entries: ManifestEntry[];
   isTier2: boolean;
   restoring: boolean;
@@ -16,6 +23,7 @@ interface ArchiveBrowserProps {
 const PAGE_SIZE = 100;
 
 export function ArchiveBrowser({
+  archivePath,
   entries,
   isTier2,
   restoring,
@@ -27,6 +35,32 @@ export function ArchiveBrowser({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [silentInstall, setSilentInstall] = useState(false);
+  const [previewEntry, setPreviewEntry] = useState<ManifestEntry | null>(null);
+  const [previewData, setPreviewData] = useState<PreviewFileResult | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  const openPreview = async (entry: ManifestEntry) => {
+    setPreviewEntry(entry);
+    setPreviewData(null);
+    setPreviewError(null);
+    setPreviewLoading(true);
+    try {
+      const res = await extractPreviewFile(archivePath, entry.archivePath);
+      setPreviewData(res);
+    } catch (err) {
+      setPreviewError(err instanceof Error ? err.message : 'Preview failed');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const closePreview = () => {
+    setPreviewEntry(null);
+    setPreviewData(null);
+    setPreviewError(null);
+    void cleanupPreviewCache();
+  };
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -191,14 +225,18 @@ export function ArchiveBrowser({
           {visibleEntries.map((entry) => {
             const isChecked = selected.has(entry.archivePath);
             return (
-              <li key={entry.archivePath}>
+              <li
+                key={entry.archivePath}
+                className="flex min-h-[48px] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2"
+              >
                 <button
                   type="button"
                   onClick={() => togglePath(entry.archivePath)}
-                  className="flex min-h-[48px] w-full cursor-pointer items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-left active:scale-[0.99]"
+                  aria-label={`Select ${entry.archivePath}`}
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center"
                 >
                   <span
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border"
+                    className="flex h-5 w-5 items-center justify-center rounded-md border"
                     style={{
                       backgroundColor: isChecked ? 'var(--accent)' : 'var(--bg-surface)',
                       borderColor: isChecked ? 'var(--accent)' : 'var(--border-strong)',
@@ -207,17 +245,29 @@ export function ArchiveBrowser({
                   >
                     {isChecked ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : null}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p
-                      title={entry.archivePath}
-                      className="font-mono-tech break-all text-xs font-medium text-[var(--ink-primary)] sm:truncate sm:break-normal"
-                    >
-                      {middleTruncate(entry.archivePath, 40)}
-                    </p>
-                    <p className="font-mono-tech tabular-nums text-[11px] text-[var(--ink-muted)]">
-                      {entry.category} · {formatBytes(entry.originalSize)}
-                    </p>
-                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void openPreview(entry)}
+                  className="min-w-0 flex-1 cursor-pointer text-left"
+                >
+                  <p
+                    title={entry.archivePath}
+                    className="font-mono-tech break-all text-xs font-medium text-[var(--ink-primary)] sm:truncate sm:break-normal"
+                  >
+                    {middleTruncate(entry.archivePath, 38)}
+                  </p>
+                  <p className="font-mono-tech tabular-nums text-[11px] text-[var(--ink-muted)]">
+                    {entry.category} · {formatBytes(entry.originalSize)}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void openPreview(entry)}
+                  aria-label={`Preview ${entry.archivePath}`}
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--bg-surface)] text-[var(--accent)] active:scale-[0.95]"
+                >
+                  <Eye className="h-4 w-4" strokeWidth={2} />
                 </button>
               </li>
             );
@@ -257,9 +307,23 @@ export function ArchiveBrowser({
           </button>
         </div>
         <p className="text-center text-[11px] text-[var(--ink-muted)]">
-          Files restore to Internal Storage/AeroBackup/Restored/
+          Tap any filename or eye icon to preview before restoring.
         </p>
       </div>
+
+      <FilePreviewSheet
+        open={Boolean(previewEntry)}
+        onClose={closePreview}
+        title={previewEntry?.archivePath.split('/').pop() ?? ''}
+        subtitle={previewEntry?.archivePath}
+        filePath={previewData?.filePath}
+        sizeBytes={previewData?.sizeBytes ?? previewEntry?.originalSize}
+        mtimeMs={previewEntry?.mtimeMs}
+        mimeHint={previewData?.ext}
+        textContent={previewData?.textContent}
+        loading={previewLoading}
+        error={previewError}
+      />
     </section>
   );
 }

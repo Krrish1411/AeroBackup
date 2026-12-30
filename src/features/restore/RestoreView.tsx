@@ -15,6 +15,10 @@ import { useAppStore } from '../../store/useAppStore';
 import { ArchiveBrowser } from './ArchiveBrowser';
 import { executeRestoreJob } from './restoreActions';
 import { RestoreOptionsCard } from './RestoreOptionsCard';
+import {
+  RestoreVerificationReceipt,
+  type RestoreReceipt,
+} from './RestoreVerificationReceipt';
 
 const ABK1_MAGIC = [0x41, 0x42, 0x4b, 0x31];
 
@@ -38,6 +42,7 @@ export default function RestoreView() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [restoreMode, setRestoreMode] = useState<RestoreMode>('system');
   const [conflictPolicy, setConflictPolicy] = useState<RestoreConflictPolicy>('skip');
+  const [receipt, setReceipt] = useState<RestoreReceipt | null>(null);
 
   const openArchive = useCallback(async (path: string) => {
     setActivePath(path);
@@ -146,7 +151,7 @@ export default function RestoreView() {
     if (!activePath) return;
     setRestoring(true);
     try {
-      const msg = await executeRestoreJob({
+      const res = await executeRestoreJob({
         activePath,
         paths,
         manifest,
@@ -155,7 +160,8 @@ export default function RestoreView() {
         silentApkInstall,
         isTier2: tierStatus?.activeTier === 2,
       });
-      toast.success(msg);
+      setReceipt(res);
+      toast.success(res.summaryText);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Restore cancelled or failed');
     } finally {
@@ -165,6 +171,10 @@ export default function RestoreView() {
 
   return (
     <div className="space-y-4">
+      {receipt ? (
+        <RestoreVerificationReceipt receipt={receipt} onDismiss={() => setReceipt(null)} />
+      ) : null}
+
       <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -293,6 +303,7 @@ export default function RestoreView() {
           </section>
 
           <RestoreOptionsCard
+            entries={manifest.entries}
             mode={restoreMode}
             onModeChange={setRestoreMode}
             conflictPolicy={conflictPolicy}
@@ -301,6 +312,7 @@ export default function RestoreView() {
 
           <ArchiveBrowser
             key={activePath ?? 'none'}
+            archivePath={activePath ?? ''}
             entries={manifest.entries}
             isTier2={tierStatus?.activeTier === 2}
             restoring={restoring}

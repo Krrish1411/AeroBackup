@@ -1,4 +1,9 @@
-import type { RestoreConflictPolicy, RestoreMode } from '../../bridge/types';
+import { useMemo } from 'react';
+import type {
+  ManifestEntry,
+  RestoreConflictPolicy,
+  RestoreMode,
+} from '../../bridge/types';
 import { SlidingTabs } from '../../components/ui/SlidingTabs';
 
 const MODE_TABS = [
@@ -13,6 +18,7 @@ const CONFLICT_OPTIONS: { id: RestoreConflictPolicy; label: string }[] = [
 ];
 
 interface RestoreOptionsCardProps {
+  entries: ManifestEntry[];
   mode: RestoreMode;
   onModeChange: (next: RestoreMode) => void;
   conflictPolicy: RestoreConflictPolicy;
@@ -20,11 +26,23 @@ interface RestoreOptionsCardProps {
 }
 
 export function RestoreOptionsCard({
+  entries,
   mode,
   onModeChange,
   conflictPolicy,
   onConflictPolicyChange,
 }: RestoreOptionsCardProps) {
+  const impact = useMemo(() => {
+    const hasContacts = entries.some((e) => e.archivePath === 'meta/contacts.json');
+    const hasCalls = entries.some((e) => e.archivePath === 'meta/call_logs.json');
+    const hasCalendar = entries.some((e) => e.archivePath === 'meta/calendar_events.json');
+    const mediaCount = entries.filter((e) =>
+      /^(photos|videos|docs|downloads|recordings|custom|whatsapp)\//.test(e.archivePath)
+    ).length;
+    const apkCount = entries.filter((e) => e.archivePath.toLowerCase().endsWith('.apk')).length;
+    return { hasContacts, hasCalls, hasCalendar, mediaCount, apkCount };
+  }, [entries]);
+
   return (
     <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
       <div className="space-y-2">
@@ -37,39 +55,62 @@ export function RestoreOptionsCard({
         />
       </div>
 
-      <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-        {mode === 'system'
-          ? 'Restores Contacts → Contacts app, Call History → Phone Dialer, Calendar → Calendar app, and Photos/Videos/Files → exact original folders with original dates & Gallery sync.'
-          : 'Extracts files into Internal Storage/AeroBackup/Restored/ without modifying Contacts, Call Logs, or original folders.'}
-      </p>
-
       {mode === 'system' ? (
-        <div className="flex flex-wrap items-center gap-2 pt-0.5">
-          <span className="text-xs font-medium text-[var(--ink-muted)]">
-            If file already exists:
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {CONFLICT_OPTIONS.map((opt) => {
-              const active = conflictPolicy === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => onConflictPolicyChange(opt.id)}
-                  className="min-h-[34px] cursor-pointer rounded-full border px-3 text-xs font-semibold active:scale-[0.97]"
-                  style={{
-                    backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
-                    borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
-                    color: active ? 'var(--accent-ink)' : 'var(--ink-secondary)',
-                  }}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+        <>
+          <div className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--ink-secondary)]">
+            <p className="font-semibold text-[var(--ink-primary)]">What Will Happen on Restore</p>
+            <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed">
+              {impact.hasContacts ? (
+                <li>Contacts → Imported directly into your Phone Contacts app (duplicates skipped)</li>
+              ) : null}
+              {impact.hasCalls ? (
+                <li>Call Logs → Restored into Phone Dialer call history</li>
+              ) : null}
+              {impact.hasCalendar ? (
+                <li>Calendar → Added to your primary Calendar app</li>
+              ) : null}
+              {impact.mediaCount > 0 ? (
+                <li>
+                  {impact.mediaCount} files → Restored to exact original folders (/DCIM, /Pictures, /WhatsApp…) with original dates + Gallery sync
+                </li>
+              ) : null}
+              {impact.apkCount > 0 ? (
+                <li>{impact.apkCount} APK files → Installed via Android App Installer (or Shizuku silent)</li>
+              ) : null}
+            </ul>
           </div>
-        </div>
-      ) : null}
+
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <span className="text-xs font-medium text-[var(--ink-muted)]">
+              If file already exists:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {CONFLICT_OPTIONS.map((opt) => {
+                const active = conflictPolicy === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onConflictPolicyChange(opt.id)}
+                    className="min-h-[34px] cursor-pointer rounded-full border px-3 text-xs font-semibold active:scale-[0.97]"
+                    style={{
+                      backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
+                      color: active ? 'var(--accent-ink)' : 'var(--ink-secondary)',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      ) : (
+        <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+          Extracts files into Internal Storage/AeroBackup/Restored/ without modifying Contacts, Call Logs, or original folders.
+        </p>
+      )}
     </section>
   );
 }
