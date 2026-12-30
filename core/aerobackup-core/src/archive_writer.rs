@@ -16,9 +16,7 @@ use crate::format::{
     ArchiveFooter, ArchiveHeader, ArchiveManifest, ChunkLocation, ManifestEntry,
     FLAG_ENCRYPTED_CHACHA20, FLAG_HAS_JXL, FLAG_HAS_ZSTD_DICT, HEADER_LEN,
 };
-use crate::writer_chunks::{
-    file_mtime_ms, stream_entry, write_compressed_block, WriterState,
-};
+use crate::writer_chunks::{file_mtime_ms, stream_entry, write_compressed_block, WriterState};
 
 const IO_BUF_CAPACITY: usize = 64 * 1024;
 const DICT_SAMPLE_MAX_BYTES: u64 = 64 * 1024;

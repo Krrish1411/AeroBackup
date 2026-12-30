@@ -82,7 +82,9 @@ pub fn extract_entries(
             processed = processed.saturating_add(raw.len() as u64);
         }
         writer.flush()?;
-        let inner_file = writer.into_inner().map_err(|e| AeroError::Io(e.into_error()))?;
+        let inner_file = writer
+            .into_inner()
+            .map_err(|e| AeroError::Io(e.into_error()))?;
         if entry.mtime_ms > 0 {
             let target_time = UNIX_EPOCH + Duration::from_millis(entry.mtime_ms);
             let _ = inner_file.set_modified(target_time);

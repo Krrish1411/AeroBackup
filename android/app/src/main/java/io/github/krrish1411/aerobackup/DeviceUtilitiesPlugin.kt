@@ -83,6 +83,7 @@ class DeviceUtilitiesPlugin : Plugin() {
     fun extractPreviewFile(call: PluginCall) {
         val archivePath = call.getString("archivePath") ?: ""
         val entryPath = call.getString("entryPath") ?: ""
+        val passphrase = call.getString("passphrase") ?: ""
         if (archivePath.isBlank() || entryPath.isBlank()) {
             call.reject("archivePath and entryPath are required")
             return
@@ -96,7 +97,13 @@ class DeviceUtilitiesPlugin : Plugin() {
                 val previewDir = File(context.cacheDir, "preview").apply { mkdirs() }
                 val jobId = "preview-${System.currentTimeMillis()}"
                 val selectedJson = JSONArray().put(entryPath).toString()
-                AeroCoreNative.nativeExtractEntries(jobId, archivePath, selectedJson, previewDir.absolutePath)
+                AeroCoreNative.nativeExtractEntries(
+                    jobId,
+                    archivePath,
+                    selectedJson,
+                    previewDir.absolutePath,
+                    passphrase
+                )
 
                 val extracted = File(previewDir, entryPath.replace('\\', '/').trimStart('/'))
                 if (!extracted.exists() || !extracted.isFile) {

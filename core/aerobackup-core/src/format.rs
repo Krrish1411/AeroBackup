@@ -185,7 +185,9 @@ mod hash_b64 {
 
     pub fn deserialize<'de, D: Deserializer<'de>>(de: D) -> Result<[u8; 32], D::Error> {
         let bytes = match HashRepr::deserialize(de)? {
-            HashRepr::B64(s) => URL_SAFE_NO_PAD.decode(s).map_err(serde::de::Error::custom)?,
+            HashRepr::B64(s) => URL_SAFE_NO_PAD
+                .decode(s)
+                .map_err(serde::de::Error::custom)?,
             HashRepr::Bytes(v) => v,
         };
         bytes
@@ -282,7 +284,10 @@ mod tests {
 
         let encrypted = ArchiveHeader::new(FLAG_ENCRYPTED_CHACHA20, 1).to_bytes();
         let parsed = ArchiveHeader::from_bytes(&encrypted).expect("encryption flag allowed");
-        assert_eq!(parsed.flags & FLAG_ENCRYPTED_CHACHA20, FLAG_ENCRYPTED_CHACHA20);
+        assert_eq!(
+            parsed.flags & FLAG_ENCRYPTED_CHACHA20,
+            FLAG_ENCRYPTED_CHACHA20
+        );
 
         let mut bad_footer = [0u8; FOOTER_LEN];
         bad_footer[44..48].copy_from_slice(b"NOPE");

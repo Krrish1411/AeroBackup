@@ -99,7 +99,10 @@ pub(crate) fn open_and_validate(path: &str, passphrase: Option<&str>) -> AeroRes
         }
         let mut ch_bytes = [0u8; CRYPTO_HEADER_LEN];
         file.read_exact(&mut ch_bytes)?;
-        Some(CryptoContext::from_header(pw, CryptoHeader::from_bytes(&ch_bytes))?)
+        Some(CryptoContext::from_header(
+            pw,
+            CryptoHeader::from_bytes(&ch_bytes),
+        )?)
     } else {
         None
     };
