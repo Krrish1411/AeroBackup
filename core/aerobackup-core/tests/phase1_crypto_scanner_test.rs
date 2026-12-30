@@ -28,6 +28,8 @@ fn encrypted_opts(passphrase: Option<&str>) -> WriteOptions {
         tier_used: 1,
         app_version: "0.2.0-test".to_string(),
         passphrase: passphrase.map(str::to_string),
+        base_archive_path: None,
+        base_passphrase: None,
     }
 }
 

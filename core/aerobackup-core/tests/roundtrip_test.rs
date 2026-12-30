@@ -31,6 +31,8 @@ fn default_opts() -> WriteOptions {
         tier_used: 1,
         app_version: "0.1.0-test".to_string(),
         passphrase: None,
+        base_archive_path: None,
+        base_passphrase: None,
     }
 }
 

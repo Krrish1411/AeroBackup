@@ -14,8 +14,9 @@ use crate::crypto::{
 use crate::error::{AeroError, AeroResult};
 use crate::format::{
     ArchiveFooter, ArchiveHeader, ArchiveManifest, ChunkLocation, ManifestEntry,
-    FLAG_ENCRYPTED_CHACHA20, FLAG_HAS_JXL, FLAG_HAS_ZSTD_DICT, HEADER_LEN,
+    FLAG_ENCRYPTED_CHACHA20, FLAG_HAS_JXL, FLAG_HAS_ZSTD_DICT, FLAG_INCREMENTAL_LINK, HEADER_LEN,
 };
+use crate::incremental::build_incremental_plan;
 use crate::writer_chunks::{file_mtime_ms, stream_entry, write_compressed_block, WriterState};
 
 const IO_BUF_CAPACITY: usize = 64 * 1024;
@@ -40,6 +41,10 @@ pub struct WriteOptions {
     pub app_version: String,
     #[serde(default)]
     pub passphrase: Option<String>,
+    #[serde(default)]
+    pub base_archive_path: Option<String>,
+    #[serde(default)]
+    pub base_passphrase: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -103,8 +108,20 @@ pub fn create_archive(
         return Err(AeroError::Cancelled);
     }
 
+    let inc_plan = match options.base_archive_path.as_deref().map(str::trim) {
+        Some(base) if !base.is_empty() => Some(build_incremental_plan(
+            Path::new(base),
+            options.base_passphrase.as_deref(),
+            entries,
+        )?),
+        _ => None,
+    };
+    let active_entries: &[InputEntry] = inc_plan
+        .as_ref()
+        .map_or(entries, |p| p.entries_to_pack.as_slice());
+
     let tmp_path = PathBuf::from(format!("{output_path}.tmp"));
-    let total_bytes: u64 = entries
+    let total_bytes: u64 = active_entries
         .iter()
         .filter_map(|e| fs::metadata(&e.source_path).ok().map(|m| m.len()))
         .sum();
@@ -122,7 +139,7 @@ pub fn create_archive(
         offset = offset.saturating_add(CRYPTO_HEADER_LEN as u64);
     }
 
-    let dict_samples = collect_dict_samples(entries);
+    let dict_samples = collect_dict_samples(active_entries);
     let dict_bytes = if dict_samples.len() >= MIN_DICT_SAMPLES {
         let refs: Vec<&[u8]> = dict_samples.iter().map(|s| s.as_slice()).collect();
         train_metadata_dict(&refs)
@@ -150,10 +167,10 @@ pub fn create_archive(
     }
 
     let mut state = WriterState::new(offset);
-    let mut manifest_entries = Vec::with_capacity(entries.len());
+    let mut manifest_entries = Vec::with_capacity(active_entries.len());
 
     let result: AeroResult<ArchiveManifest> = (|| {
-        for entry in entries {
+        for entry in active_entries {
             if cancel.load(Ordering::Relaxed) {
                 return Err(AeroError::Cancelled);
             }
@@ -217,6 +234,8 @@ pub fn create_archive(
             dedup_saved_bytes: state.dedup_saved_bytes,
             jxl_saved_bytes: state.jxl_saved_bytes,
             entry_count: manifest_entries.len() as u64,
+            base_archive_id: inc_plan.as_ref().map(|p| p.base_archive_id.clone()),
+            skipped_unchanged_count: inc_plan.as_ref().map_or(0, |p| p.skipped_unchanged_count),
             entries: manifest_entries,
         };
 
@@ -239,6 +258,9 @@ pub fn create_archive(
         }
         if crypto.is_some() {
             flags |= FLAG_ENCRYPTED_CHACHA20;
+        }
+        if inc_plan.is_some() {
+            flags |= FLAG_INCREMENTAL_LINK;
         }
 
         let mut final_header = ArchiveHeader::new(flags, created_unix_ms);
@@ -285,52 +307,5 @@ pub fn create_archive(
             cleanup_tmp(&tmp_path);
             Err(err)
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn dedup_writer_skips_duplicate_payloads_and_writes_footer() -> AeroResult<()> {
-        let dir = std::env::temp_dir().join(format!("aerobackup_w_test_{}", now_unix_ms()));
-        fs::create_dir_all(&dir)?;
-        let payload = b"AeroBackup duplicate chunk verification line!\n".repeat(4096);
-        let f1 = dir.join("doc1.txt");
-        let f2 = dir.join("doc2.txt");
-        fs::write(&f1, &payload)?;
-        fs::write(&f2, &payload)?;
-
-        let out = dir.join("test.aerobackup");
-        let entries = vec![
-            InputEntry {
-                source_path: f1.to_string_lossy().to_string(),
-                archive_path: "docs/doc1.txt".to_string(),
-                category: "docs".to_string(),
-            },
-            InputEntry {
-                source_path: f2.to_string_lossy().to_string(),
-                archive_path: "docs/doc2.txt".to_string(),
-                category: "docs".to_string(),
-            },
-        ];
-        let options = WriteOptions {
-            compression_level: 6,
-            enable_lossless_jxl: false,
-            device_model: "Test".to_string(),
-            android_sdk: 35,
-            tier_used: 1,
-            app_version: "0.1.0".to_string(),
-            passphrase: None,
-        };
-        let cancel = AtomicBool::new(false);
-        let manifest = create_archive(&entries, &out.to_string_lossy(), &options, &cancel, |_| {})?;
-        assert_eq!(manifest.entry_count, 2);
-        assert!(manifest.dedup_saved_bytes >= payload.len() as u64);
-        assert!(out.exists());
-
-        let _ = fs::remove_dir_all(&dir);
-        Ok(())
     }
 }

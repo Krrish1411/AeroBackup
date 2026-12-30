@@ -235,6 +235,10 @@ pub struct ArchiveManifest {
     pub dedup_saved_bytes: u64,
     pub jxl_saved_bytes: u64,
     pub entry_count: u64,
+    #[serde(default)]
+    pub base_archive_id: Option<String>,
+    #[serde(default)]
+    pub skipped_unchanged_count: u64,
     pub entries: Vec<ManifestEntry>,
 }
 

@@ -5,6 +5,7 @@ pub mod codec;
 pub mod crypto;
 pub mod error;
 pub mod format;
+pub mod incremental;
 #[cfg(feature = "android-jni")]
 pub mod jni_bridge;
 #[cfg(feature = "android-jni")]
