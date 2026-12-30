@@ -21,6 +21,7 @@ export default function DashboardView() {
   const tierStatus = useAppStore((s) => s.tierStatus);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const openFactoryResetWizard = useAppStore((s) => s.openFactoryResetWizard);
+  const openPcTransfer = useAppStore((s) => s.openPcTransfer);
   const openArchiveInRestore = useAppStore((s) => s.openArchiveInRestore);
 
   const [archives, setArchives] = useState<ArchiveSummary[]>([]);
@@ -145,7 +146,7 @@ export default function DashboardView() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('settings')}
+            onClick={openPcTransfer}
             className="min-h-[44px] cursor-pointer rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.97]"
           >
             Copy to PC

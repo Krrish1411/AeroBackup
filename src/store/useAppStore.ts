@@ -3,7 +3,7 @@ import { aeroBridge } from '../bridge/aeroBridge';
 import type { AccessTierStatus } from '../bridge/types';
 
 export type AppTab = 'dashboard' | 'backup' | 'restore' | 'cleaner' | 'settings';
-export type BackupEntryMode = 'standard' | 'factory_reset';
+export type BackupEntryMode = 'standard' | 'factory_reset' | 'pc_transfer';
 
 export const ONBOARDING_STORAGE_KEY = 'aerobackup_onboarding_v1';
 
@@ -37,6 +37,7 @@ export interface AppStoreState {
   setActiveTab: (tab: AppTab) => void;
   setBackupMode: (mode: BackupEntryMode) => void;
   openFactoryResetWizard: () => void;
+  openPcTransfer: () => void;
   openArchiveInRestore: (archivePath: string) => void;
   clearSelectedArchive: () => void;
   completeOnboarding: () => void;
@@ -55,6 +56,8 @@ export const useAppStore = create<AppStoreState>((set) => ({
   setBackupMode: (backupMode) => set({ backupMode }),
 
   openFactoryResetWizard: () => set({ backupMode: 'factory_reset', activeTab: 'backup' }),
+
+  openPcTransfer: () => set({ backupMode: 'pc_transfer', activeTab: 'backup' }),
 
   openArchiveInRestore: (archivePath) =>
     set({ selectedArchivePath: archivePath, activeTab: 'restore' }),

@@ -29,7 +29,7 @@ export function FactoryResetWizard({
   encryptEnabled,
 }: FactoryResetWizardProps) {
   const tierStatus = useAppStore((s) => s.tierStatus);
-  const setActiveTab = useAppStore((s) => s.setActiveTab);
+  const openPcTransfer = useAppStore((s) => s.openPcTransfer);
   const openArchiveInRestore = useAppStore((s) => s.openArchiveInRestore);
 
   const selected = useBackupStore((s) => s.selectedCategories);
@@ -280,7 +280,7 @@ export function FactoryResetWizard({
             archiveFileName={lastArchive.fileName}
             hasPassword={encryptEnabled && Boolean(passphrase)}
             onOpenRecoveryCard={() => setRecoveryOpen(true)}
-            onOpenPcTransfer={() => setActiveTab('settings')}
+            onOpenPcTransfer={openPcTransfer}
           />
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

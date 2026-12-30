@@ -26,6 +26,7 @@ import type {
   BackupJobRequest,
   DuplicateGroup,
   EngineInfo,
+  PcLinkMode,
   ProgressCallback,
   StorageScanResult,
   UsbLinkStatus,
@@ -252,9 +253,9 @@ export const aeroBridge = {
     return { archivePath, archiveVerified: true, ...deleted };
   },
 
-  startUsbLink(): Promise<UsbLinkStatus> {
-    if (!isNativeAndroid()) return mockBridge.startUsbLink();
-    return UsbLink.startUsbLink();
+  startUsbLink(mode: PcLinkMode = 'usb'): Promise<UsbLinkStatus> {
+    if (!isNativeAndroid()) return mockBridge.startUsbLink(mode);
+    return UsbLink.startUsbLink({ mode });
   },
 
   stopUsbLink(): Promise<UsbLinkStatus> {

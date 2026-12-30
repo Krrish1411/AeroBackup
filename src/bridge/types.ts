@@ -194,8 +194,13 @@ export interface VerifyPurgeResult {
   failedPaths: string[];
 }
 
+export type PcLinkMode = 'wifi' | 'usb';
+
 export interface UsbLinkStatus {
   running: boolean;
+  mode?: PcLinkMode;
+  host?: string;
+  url?: string;
   port: number;
   pin: string;
   adbCommand: string;

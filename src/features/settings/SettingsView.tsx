@@ -18,7 +18,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useThemeStore, type AccentPreset, type ThemeMode } from '../../store/useThemeStore';
 import { PermissionsCard } from './PermissionsCard';
-import { UsbLinkCard } from './UsbLinkCard';
+import { TransferHubCard } from './TransferHubCard';
 
 const MODE_TABS = [
   { id: 'light', label: 'Light' },
@@ -242,7 +242,7 @@ export default function SettingsView() {
         </button>
       </section>
 
-      <UsbLinkCard />
+      <TransferHubCard />
 
       <section className="space-y-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div className="flex items-center justify-between gap-3">

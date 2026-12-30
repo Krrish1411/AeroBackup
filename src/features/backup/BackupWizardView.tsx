@@ -18,10 +18,12 @@ import { BackupProgressSheet } from './BackupProgressSheet';
 import { BackupSizeEstimate } from './BackupSizeEstimate';
 import { CustomFoldersPicker } from './CustomFoldersPicker';
 import { FactoryResetWizard } from './FactoryResetWizard';
+import { TransferHubCard } from '../settings/TransferHubCard';
 
 const MODE_TABS = [
-  { id: 'standard', label: 'Standard Backup' },
-  { id: 'factory_reset', label: 'Format Phone Mode' },
+  { id: 'standard', label: 'Standard' },
+  { id: 'factory_reset', label: 'Format Phone' },
+  { id: 'pc_transfer', label: 'Send to PC' },
 ] as const;
 
 const INVALID_NAME_REGEX = /[<>:"/\\|?*]/;
@@ -102,7 +104,9 @@ export default function BackupWizardView() {
         ariaLabel="Backup mode"
       />
 
-      {backupMode === 'factory_reset' ? (
+      {backupMode === 'pc_transfer' ? (
+        <TransferHubCard />
+      ) : backupMode === 'factory_reset' ? (
         <FactoryResetWizard
           passphrase={passphrase}
           confirmPassphrase={confirmPassphrase}

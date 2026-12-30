@@ -92,7 +92,7 @@ export interface ShizukuBridgeNativePlugin {
 }
 
 export interface UsbLinkNativePlugin {
-  startUsbLink: () => Promise<UsbLinkStatus>;
+  startUsbLink: (opts?: { mode?: 'wifi' | 'usb' }) => Promise<UsbLinkStatus>;
   stopUsbLink: () => Promise<UsbLinkStatus>;
   getUsbLinkStatus: () => Promise<UsbLinkStatus>;
 }

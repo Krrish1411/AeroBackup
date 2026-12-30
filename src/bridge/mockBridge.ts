@@ -14,6 +14,7 @@ import type {
   ArchiveSummary,
   BackupJobRequest,
   DuplicateGroup,
+  PcLinkMode,
   ProgressCallback,
   StorageScanResult,
   UsbLinkStatus,
@@ -37,6 +38,9 @@ let mockTier: AccessTierStatus = {
 
 let mockUsb: UsbLinkStatus = {
   running: false,
+  mode: 'usb',
+  host: '127.0.0.1',
+  url: '',
   port: 47821,
   pin: '482913',
   adbCommand: 'adb forward tcp:47821 tcp:47821',
@@ -207,9 +211,13 @@ export const mockBridge = {
     };
   },
 
-  async startUsbLink(): Promise<UsbLinkStatus> {
+  async startUsbLink(mode: PcLinkMode = 'usb'): Promise<UsbLinkStatus> {
+    const host = mode === 'wifi' ? '192.168.1.42' : '127.0.0.1';
     mockUsb = {
       running: true,
+      mode,
+      host,
+      url: `http://${host}:47821/`,
       port: 47821,
       pin: String(Math.floor(100000 + Math.random() * 900000)),
       adbCommand: 'adb forward tcp:47821 tcp:47821',
