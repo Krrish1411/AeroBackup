@@ -71,7 +71,7 @@ export function UsbSetupGuide() {
                   <strong className="text-[var(--ink-primary)]">Connect:</strong> Tap{' '}
                   <strong className="text-[var(--ink-primary)]">Start Link</strong> above, copy &amp; run the{' '}
                   <code className="font-mono-tech text-[var(--ink-primary)]">adb forward</code>{' '}
-                  command in your PC terminal, then open the copied URL in Chrome/Edge.
+                  command in your PC terminal, then open the copied URL in any Chromium-based browser and enter the 6-digit PIN.
                 </li>
               </ol>
             </div>

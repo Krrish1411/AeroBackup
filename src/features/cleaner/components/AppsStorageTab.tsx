@@ -96,7 +96,7 @@ export function AppsStorageTab({
                 Grant Android Usage Access to measure exact App Data &amp; Cache per app
                 (matching Android Settings). Currently showing APK sizes only.
               </p>
-              <p className="text-[11px] text-[var(--ink-muted)]">
+              <p className="text-xs text-[var(--ink-muted)]">
                 Already enabled Restricted Settings &amp; Usage Access? Tap Restart App to apply immediately.
               </p>
             </div>
@@ -124,30 +124,30 @@ export function AppsStorageTab({
       ) : null}
 
       <section className="grid grid-cols-3 gap-2.5">
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
-          <p className="text-[11px] font-medium text-[var(--ink-muted)]">User Apps</p>
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3">
+          <p className="text-xs font-medium text-[var(--ink-muted)]">User Apps</p>
           <p className="font-mono-tech tabular-nums mt-0.5 text-sm font-semibold">
             {formatBytes(breakdown.userAppsTotalBytes)}
           </p>
-          <p className="text-[11px] text-[var(--ink-secondary)]">
+          <p className="text-xs text-[var(--ink-secondary)]">
             {breakdown.userAppCount} apps
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
-          <p className="text-[11px] font-medium text-[var(--ink-muted)]">System Apps</p>
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3">
+          <p className="text-xs font-medium text-[var(--ink-muted)]">System Apps</p>
           <p className="font-mono-tech tabular-nums mt-0.5 text-sm font-semibold">
             {formatBytes(breakdown.systemAppsTotalBytes)}
           </p>
-          <p className="text-[11px] text-[var(--ink-secondary)]">
+          <p className="text-xs text-[var(--ink-secondary)]">
             {breakdown.systemAppCount} apps
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
-          <p className="text-[11px] font-medium text-[var(--ink-muted)]">App Cache</p>
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3">
+          <p className="text-xs font-medium text-[var(--ink-muted)]">App Cache</p>
           <p className="font-mono-tech tabular-nums mt-0.5 text-sm font-semibold text-[var(--status-danger)]">
             {formatBytes(breakdown.totalAppCacheBytes)}
           </p>
-          <p className="text-[11px] text-[var(--ink-secondary)]">via App Info</p>
+          <p className="text-xs text-[var(--ink-secondary)]">via App Info</p>
         </div>
       </section>
 
@@ -176,7 +176,7 @@ export function AppsStorageTab({
                   key={opt.id}
                   type="button"
                   onClick={() => onFilterChange(opt.id)}
-                  className="min-h-[36px] cursor-pointer rounded-full border px-3 text-xs font-medium active:scale-[0.97]"
+                  className="min-h-[44px] cursor-pointer rounded-full border px-3.5 text-xs font-medium active:scale-[0.97]"
                   style={{
                     backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
                     borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
@@ -198,7 +198,7 @@ export function AppsStorageTab({
                   key={opt.id}
                   type="button"
                   onClick={() => setSortBy(opt.id)}
-                  className="min-h-[32px] cursor-pointer rounded-lg border px-2.5 text-[11px] font-semibold active:scale-[0.97]"
+                  className="min-h-[44px] cursor-pointer rounded-xl border px-3 text-xs font-semibold active:scale-[0.97]"
                   style={{
                     backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-subtle)',
                     borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
@@ -212,7 +212,7 @@ export function AppsStorageTab({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--ink-muted)]">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
             APK
@@ -266,7 +266,7 @@ export function AppsStorageTab({
                         </p>
                         {app.isSystem ? <StatusBadge tone="neutral" label="System" /> : null}
                       </div>
-                      <p className="font-mono-tech truncate text-[11px] text-[var(--ink-muted)]">
+                      <p className="font-mono-tech truncate text-xs text-[var(--ink-muted)]">
                         {app.packageName}
                       </p>
                     </div>
@@ -276,7 +276,7 @@ export function AppsStorageTab({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap gap-1.5 text-[10px] font-medium">
+                    <div className="flex flex-wrap gap-1.5 text-xs font-medium">
                       <span className="font-mono-tech tabular-nums rounded-md bg-[var(--bg-surface)] px-2 py-1 text-[var(--ink-secondary)]">
                         APK {formatBytes(app.apkBytes)}
                       </span>
@@ -291,7 +291,7 @@ export function AppsStorageTab({
                       type="button"
                       onClick={() => void handleOpenAppInfo(app.packageName)}
                       aria-label={`Open App Info for ${app.appName}`}
-                      className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-semibold text-[var(--ink-primary)] active:scale-[0.97]"
+                      className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.97]"
                     >
                       <span>App Info</span>
                       <ExternalLink className="h-3 w-3" strokeWidth={2} />

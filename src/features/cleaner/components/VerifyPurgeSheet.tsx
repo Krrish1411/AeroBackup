@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { CheckCircle2, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import { aeroBridge } from '../../../bridge/aeroBridge';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
+import { HelpTipButton } from '../../../components/ui/HelpTipButton';
 import { HoldConfirmButton } from '../../../components/ui/HoldConfirmButton';
 import { KpiNumber } from '../../../components/ui/KpiNumber';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
@@ -80,7 +81,7 @@ export function VerifyPurgeSheet() {
       if (!verified) {
         setStage('failed');
         setErrorMsg(
-          'BLAKE3 archive verification failed. Zero local files were deleted.'
+          'Backup fingerprint check failed. Zero local files were deleted.'
         );
         return;
       }
@@ -110,7 +111,7 @@ export function VerifyPurgeSheet() {
         return;
       }
       if (!archivePath) return;
-      // Single-pass verify-purge: archive already passed full BLAKE3 verification above.
+      // Single-pass verify-purge: archive already passed full fingerprint verification above.
       const result = await aeroBridge.deleteVerifiedPaths(selectedList, archivePath);
       if (!result.archiveVerified) {
         setStage('failed');
@@ -137,8 +138,8 @@ export function VerifyPurgeSheet() {
       onOpenChange={(next) => {
         if (!busy) setOpen(next);
       }}
-      title="Verify-Then-Purge"
-      description="Zero files are deleted until your backup archive passes BLAKE3 verification."
+      title="Verify & Free Space"
+      description="Zero files are deleted until your backup archive passes a verified digital fingerprint check."
       footer={
         stage === 'review' ? (
           <button
@@ -171,24 +172,27 @@ export function VerifyPurgeSheet() {
       }
     >
       <div className="space-y-4">
+        <div className="flex items-center justify-end">
+          <HelpTipButton topic="verify_purge" />
+        </div>
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
-            <p className="text-[11px] text-[var(--ink-muted)]">Selected Items</p>
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3">
+            <p className="text-xs text-[var(--ink-muted)]">Selected Items</p>
             <p className="font-mono-tech tabular-nums mt-0.5 text-sm font-semibold">
               {selectedList.length}
             </p>
           </div>
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
-            <p className="text-[11px] text-[var(--ink-muted)]">Space to Reclaim</p>
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3">
+            <p className="text-xs text-[var(--ink-muted)]">Space to Reclaim</p>
             <p className="font-mono-tech tabular-nums mt-0.5 text-sm font-semibold">
               {formatBytes(selectedBytes)}
             </p>
           </div>
         </div>
 
-        <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
+        <div className="space-y-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3">
           <StepRow
-            label="1. Pack into lossless .aerobackup"
+            label="1. Pack into lossless backup archive"
             done={
               stage === 'verifying' ||
               stage === 'verified_ready' ||
@@ -198,12 +202,12 @@ export function VerifyPurgeSheet() {
             active={stage === 'archiving'}
           />
           <StepRow
-            label="2. Verify every chunk with BLAKE3"
+            label="2. Verify every file with a digital fingerprint"
             done={stage === 'verified_ready' || stage === 'purging' || stage === 'done'}
             active={stage === 'verifying'}
           />
           <StepRow
-            label="3. Hold-to-Confirm purge local originals"
+            label="3. Hold-to-Confirm remove local originals"
             done={stage === 'done'}
             active={stage === 'purging'}
           />
@@ -224,7 +228,7 @@ export function VerifyPurgeSheet() {
             label={
               emptyFoldersOnly
                 ? 'Empty Folders Ready to Remove'
-                : 'BLAKE3 Verified — Safe to Purge'
+                : 'Backup Verified — Safe to Free Space'
             }
           />
         ) : null}

@@ -4,6 +4,7 @@ import { Check, Copy, Power, Usb } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
 import type { UsbLinkStatus } from '../../bridge/types';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { HelpTipButton } from '../../components/ui/HelpTipButton';
 import { UsbSetupGuide } from './UsbSetupGuide';
 
 export function UsbLinkCard() {
@@ -62,22 +63,23 @@ export function UsbLinkCard() {
     }
   };
 
-  const browserUrl = `http://127.0.0.1:${status.port}/?pin=${status.pin}`;
+  const browserUrl = `http://127.0.0.1:${status.port}/`;
 
   return (
-    <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+    <section className="space-y-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Usb className="h-4 w-4 text-[var(--accent)]" strokeWidth={2} />
-          <h2 className="text-sm font-semibold">PC USB Transfer</h2>
+          <h2 className="text-sm font-semibold">PC Transfer</h2>
+          <HelpTipButton topic="usb_transfer" compact />
         </div>
         <StatusBadge
           tone={status.running ? 'success' : 'neutral'}
-          label={status.running ? 'Loopback Active' : 'Stopped'}
+          label={status.running ? 'PC Link Ready' : 'Stopped'}
         />
       </div>
 
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 text-xs">
+      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3 text-xs">
         <p className="font-semibold text-[var(--ink-primary)]">
           Method 1 · Instant USB MTP Copy
         </p>
@@ -90,13 +92,13 @@ export function UsbLinkCard() {
         </p>
       </div>
 
-      <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
+      <div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-semibold text-[var(--ink-primary)]">
-              Method 2 · High-Speed USB ADB Link
+              Method 2 · High-Speed PC Link
             </p>
-            <p className="text-[11px] text-[var(--ink-secondary)]">
+            <p className="text-xs text-[var(--ink-secondary)]">
               Private USB link (zero Wi-Fi) — download archives OR stream a Direct-to-PC backup using 0 MB phone space.
             </p>
           </div>
@@ -104,22 +106,22 @@ export function UsbLinkCard() {
             type="button"
             disabled={busy}
             onClick={() => void toggleLink()}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold active:scale-[0.97] disabled:opacity-50"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl px-4 text-xs font-semibold active:scale-[0.97] disabled:opacity-50"
             style={{
               backgroundColor: status.running ? 'var(--bg-surface)' : 'var(--accent)',
               color: status.running ? 'var(--status-danger)' : 'var(--accent-ink)',
               border: status.running ? '1px solid var(--status-danger)' : 'none',
             }}
           >
-            <Power className="h-3.5 w-3.5" strokeWidth={2} />
+            <Power className="h-4 w-4" strokeWidth={2} />
             <span>{status.running ? 'Stop' : 'Start Link'}</span>
           </button>
         </div>
 
         {status.running ? (
           <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
-              <span className="text-[11px] text-[var(--ink-secondary)]">Session PIN</span>
+            <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5">
+              <span className="text-xs text-[var(--ink-secondary)]">Session PIN</span>
               <span className="font-mono-tech tabular-nums text-base font-semibold tracking-widest text-[var(--accent)]">
                 {status.pin}
               </span>
@@ -135,8 +137,8 @@ export function UsbLinkCard() {
               copied={copiedKey === 'url'}
               onCopy={() => void copyText('url', browserUrl, 'PC browser URL')}
             />
-            <p className="text-[11px] text-[var(--ink-muted)]">
-              Run the ADB command on your PC, then open this URL in Chrome/Edge to download or upload archives with one click.
+            <p className="text-xs text-[var(--ink-muted)]">
+              Run the ADB command on your PC, open this URL in any Chromium-based browser, and enter the 6-digit Session PIN above.
             </p>
           </div>
         ) : null}
@@ -157,20 +159,20 @@ function CopyRow({
   onCopy: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5">
-      <code className="font-mono-tech min-w-0 flex-1 break-all text-[11px] text-[var(--ink-primary)]">
+    <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5">
+      <code className="font-mono-tech min-w-0 flex-1 break-all text-xs text-[var(--ink-primary)]">
         {label}
       </code>
       <button
         type="button"
         onClick={onCopy}
         aria-label="Copy to clipboard"
-        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--ink-primary)] transition-all duration-150 active:scale-[0.95]"
+        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[var(--bg-tonal)] text-[var(--ink-primary)] transition-all duration-150 active:scale-[0.95]"
       >
         {copied ? (
-          <Check key="check" className="icon-swap h-3.5 w-3.5 text-[var(--status-success)]" strokeWidth={2.5} />
+          <Check key="check" className="icon-swap h-4 w-4 text-[var(--status-success)]" strokeWidth={2.5} />
         ) : (
-          <Copy key="copy" className="icon-swap h-3.5 w-3.5" strokeWidth={1.75} />
+          <Copy key="copy" className="icon-swap h-4 w-4" strokeWidth={1.75} />
         )}
       </button>
     </div>

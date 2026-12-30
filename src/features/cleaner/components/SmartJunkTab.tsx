@@ -30,11 +30,11 @@ function SelectableFileRow({
   onPreview: () => void;
 }) {
   return (
-    <li className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2">
+    <li className="flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] px-2.5 py-2">
       <button
         type="button"
         onClick={onToggle}
-        className="flex min-h-[40px] min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+        className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
       >
         <span
           className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border"
@@ -50,7 +50,7 @@ function SelectableFileRow({
           <p className="truncate text-xs font-medium text-[var(--ink-primary)]">{item.name}</p>
           <p
             title={item.path}
-            className="font-mono-tech break-all text-[11px] text-[var(--ink-muted)] sm:truncate sm:break-normal"
+            className="font-mono-tech break-all text-xs text-[var(--ink-muted)] sm:truncate sm:break-normal"
           >
             {middleTruncate(item.path, 38)}
           </p>
@@ -63,7 +63,7 @@ function SelectableFileRow({
         type="button"
         onClick={onPreview}
         aria-label={`Preview ${item.name}`}
-        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--bg-surface)] text-[var(--accent)] active:scale-[0.95]"
+        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[var(--bg-surface)] text-[var(--accent)] active:scale-[0.95]"
       >
         <Eye className="h-4 w-4" strokeWidth={2} />
       </button>
@@ -92,7 +92,7 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
               key={item.id}
               type="button"
               onClick={() => setFilter(item.id)}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-medium active:scale-[0.97]"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium active:scale-[0.97]"
               style={{
                 backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
                 borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
@@ -129,22 +129,22 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
       {filter === 'messenger' ? (
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
-              <p className="text-[11px] font-medium text-[var(--ink-muted)]">WhatsApp Received</p>
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3.5">
+              <p className="text-xs font-medium text-[var(--ink-muted)]">WhatsApp Received</p>
               <p className="font-mono-tech tabular-nums mt-1 text-base font-semibold">
                 {formatBytes(scanResult.whatsappReceivedBytes)}
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
-              <p className="text-[11px] font-medium text-[var(--ink-muted)]">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3.5">
+              <p className="text-xs font-medium text-[var(--ink-muted)]">
                 WhatsApp Sent (Safe to Archive)
               </p>
               <p className="font-mono-tech tabular-nums mt-1 text-base font-semibold text-[var(--status-warn)]">
                 {formatBytes(scanResult.whatsappSentBytes)}
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
-              <p className="text-[11px] font-medium text-[var(--ink-muted)]">Telegram Bloat</p>
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3.5">
+              <p className="text-xs font-medium text-[var(--ink-muted)]">Telegram Bloat</p>
               <p className="font-mono-tech tabular-nums mt-1 text-base font-semibold">
                 {formatBytes(scanResult.telegramBytes)}
               </p>
@@ -168,7 +168,7 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
                     if (allSelected ? isChecked : !isChecked) togglePath(f.path);
                   }
                 }}
-                className="min-h-[40px] cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--accent)] active:scale-[0.97]"
+                className="min-h-[44px] cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] px-3.5 text-xs font-semibold text-[var(--accent)] active:scale-[0.97]"
               >
                 Select All WhatsApp Sent ({scanResult.whatsappSentFiles.length})
               </button>

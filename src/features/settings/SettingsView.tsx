@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Check, ExternalLink, RefreshCw, ShieldCheck, Zap } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
 import type { EngineInfo } from '../../bridge/types';
+import { HelpTipButton } from '../../components/ui/HelpTipButton';
 import { SlidingTabs } from '../../components/ui/SlidingTabs';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { UpdateNoticeModal } from '../../components/UpdateNoticeModal';
@@ -111,11 +112,11 @@ export default function SettingsView() {
 
   return (
     <div className="space-y-4">
-      <section className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+      <section className="space-y-4 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div>
-          <h2 className="text-base font-semibold">Appearance</h2>
+          <h2 className="text-base font-semibold">Appearance &amp; Theme</h2>
           <p className="text-xs text-[var(--ink-secondary)]">
-            Theme mode and WCAG-AA accent presets persist automatically.
+            Theme mode and high-contrast accent colors save automatically.
           </p>
         </div>
 
@@ -159,14 +160,17 @@ export default function SettingsView() {
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+      <section className="space-y-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Backup Engine Defaults</h2>
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-sm font-semibold">Backup Defaults</h2>
+            <HelpTipButton topic="lossless_compression" compact />
+          </div>
           <StatusBadge
             tone="accent"
             label={
               engineInfo
-                ? `aerobackup-core v${engineInfo.version} · ${engineInfo.jxlAvailable ? 'JXL Ready' : 'Zstd'} · ${engineInfo.encryption}`
+                ? `Engine v${engineInfo.version} · ${engineInfo.jxlAvailable ? 'Photo Saver Ready' : 'Standard'} · ${engineInfo.encryption}`
                 : 'Loading engine info…'
             }
           />
@@ -179,11 +183,11 @@ export default function SettingsView() {
           ariaLabel="Default compression profile"
         />
 
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold">Lossless JPEG → JPEG XL Default</p>
-            <p className="text-[11px] text-[var(--ink-secondary)]">
-              Byte-exact BLAKE3 verified; automatic raw fallback on mismatch.
+            <p className="text-xs font-semibold">Lossless Photo Packing Default</p>
+            <p className="text-xs text-[var(--ink-secondary)]">
+              Automatically verified — falls back to original file if needed.
             </p>
           </div>
           <Switch.Root
@@ -203,17 +207,18 @@ export default function SettingsView() {
 
       <PermissionsCard />
 
-      <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+      <section className="space-y-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Zap className="h-4 w-4 text-[var(--accent)]" strokeWidth={2} />
-            <h2 className="text-sm font-semibold">Tier 2 Shizuku Diagnostics</h2>
+            <h2 className="text-sm font-semibold">Advanced Mode (Shizuku)</h2>
+            <HelpTipButton topic="access_mode" compact />
           </div>
           <StatusBadge
             tone={tierStatus?.shizukuGranted ? 'success' : tierStatus?.shizukuInstalled ? 'warn' : 'neutral'}
             label={
               tierStatus?.shizukuGranted
-                ? 'Active (Tier 2)'
+                ? 'Active'
                 : tierStatus?.shizukuInstalled
                   ? 'Installed · Not Granted'
                   : 'Not Installed'
@@ -222,8 +227,7 @@ export default function SettingsView() {
         </div>
 
         <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-          To enable Tier 2 without root: install Shizuku → enable Wireless Debugging in
-          Developer Options → pair & start Shizuku → grant access below.
+          Optional for SMS threads, app data folders, and silent app installs: install Shizuku → enable Wireless Debugging in Developer Options → pair &amp; start Shizuku → tap below.
         </p>
 
         <button
@@ -240,12 +244,12 @@ export default function SettingsView() {
 
       <UsbLinkCard />
 
-      <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+      <section className="space-y-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold">Check GitHub Pages for updates & notices</p>
-            <p className="text-[11px] text-[var(--ink-secondary)]">
-              Turn off for 100% zero network requests.
+            <p className="text-xs font-semibold">App &amp; Updates</p>
+            <p className="text-xs text-[var(--ink-secondary)]">
+              Check GitHub Pages for updates &amp; notices. Turn off for 100% zero network requests.
             </p>
           </div>
           <Switch.Root

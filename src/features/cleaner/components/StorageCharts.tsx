@@ -92,7 +92,7 @@ export function StorageDonutChart({
           y={size / 2 + 8}
           textAnchor="middle"
           fill="var(--ink-muted)"
-          className="text-[11px]"
+          className="text-xs"
         >
           of {formatBytes(safeCap)}
         </text>
@@ -101,7 +101,7 @@ export function StorageDonutChart({
           y={size / 2 + 26}
           textAnchor="middle"
           fill="var(--status-success)"
-          className="font-mono-tech tabular-nums text-[11px] font-medium"
+          className="font-mono-tech tabular-nums text-xs font-medium"
         >
           {formatBytes(computedFree)} free
         </text>
@@ -142,7 +142,7 @@ export function CategoryBarChart({
                 />
                 <span>{cat.category}</span>
                 {!compact && cat.fileCount > 0 ? (
-                  <span className="text-[11px] text-[var(--ink-muted)]">
+                  <span className="text-xs text-[var(--ink-muted)]">
                     ({cat.fileCount})
                   </span>
                 ) : null}

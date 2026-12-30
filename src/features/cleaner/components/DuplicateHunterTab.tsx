@@ -34,7 +34,7 @@ export function DuplicateHunterTab() {
           Zero exact duplicates found — your storage is clean
         </p>
         <p className="text-xs text-[var(--ink-secondary)]">
-          Verified via 3-stage size, partial, and full streaming BLAKE3 hashing.
+          Verified via 3-step size, preview, and full digital fingerprint comparison.
         </p>
       </section>
     );
@@ -81,7 +81,7 @@ export function DuplicateHunterTab() {
                   <div className="space-y-0.5">
                     <StatusBadge
                       tone="accent"
-                      label={`BLAKE3 ${group.hashHex.slice(0, 8)}`}
+                      label={`Exact match · ${group.hashHex.slice(0, 8)}`}
                       className="font-mono-tech"
                     />
                     <p className="text-xs text-[var(--ink-secondary)]">
@@ -125,7 +125,7 @@ export function DuplicateHunterTab() {
                             {middleTruncate(filePath, 40)}
                           </p>
                           {idx === 0 ? (
-                            <p className="text-[11px] font-medium text-[var(--status-success)]">
+                            <p className="text-xs font-medium text-[var(--status-success)]">
                               Keep Copy #1
                             </p>
                           ) : null}
@@ -135,7 +135,7 @@ export function DuplicateHunterTab() {
                         type="button"
                         onClick={() => setPreview({ path: filePath, sizeBytes: group.sizeBytes })}
                         aria-label={`Preview ${filePath}`}
-                        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--bg-surface)] text-[var(--accent)] active:scale-[0.95]"
+                        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[var(--bg-surface)] text-[var(--accent)] active:scale-[0.95]"
                       >
                         <Eye className="h-4 w-4" strokeWidth={2} />
                       </button>

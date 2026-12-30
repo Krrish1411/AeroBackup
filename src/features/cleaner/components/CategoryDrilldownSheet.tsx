@@ -68,7 +68,7 @@ export function CategoryDrilldownSheet({
             <div className="flex items-center justify-between gap-2">
               <div>
                 <Drawer.Title className="text-sm font-semibold">{category ?? ''}</Drawer.Title>
-                <Drawer.Description className="text-[11px] text-[var(--ink-muted)]">
+                <Drawer.Description className="text-xs text-[var(--ink-muted)]">
                   Top scanned files matching this category ({items.length})
                 </Drawer.Description>
               </div>
@@ -118,11 +118,11 @@ export function CategoryDrilldownSheet({
                         <p className="truncate text-xs font-medium text-[var(--ink-primary)]">
                           {item.name}
                         </p>
-                        <p className="font-mono-tech truncate text-[10px] text-[var(--ink-muted)]">
+                        <p className="font-mono-tech truncate text-xs text-[var(--ink-muted)]">
                           {middleTruncate(item.path, 38)}
                         </p>
                       </div>
-                      <span className="font-mono-tech tabular-nums shrink-0 text-[11px] font-semibold text-[var(--ink-secondary)]">
+                      <span className="font-mono-tech tabular-nums shrink-0 text-xs font-semibold text-[var(--ink-secondary)]">
                         {formatBytes(item.sizeBytes)}
                       </span>
                       <button
