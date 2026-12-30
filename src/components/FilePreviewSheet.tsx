@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Calendar, FileText, Music, Phone, User, X } from 'lucide-react';
+import { Drawer } from 'vaul';
 import { toWebViewFileUrl } from '../bridge/systemRestoreBridge';
 import { formatBytes } from '../lib/formatBytes';
 
@@ -156,8 +157,6 @@ export function FilePreviewSheet({
   loading,
   error,
 }: FilePreviewSheetProps) {
-  if (!open) return null;
-
   const ext = getExt(filePath || title, mimeHint);
   const src = filePath ? toWebViewFileUrl(filePath) : '';
   const isImage = IMAGE_EXTS.has(ext) && Boolean(src);
@@ -168,87 +167,91 @@ export function FilePreviewSheet({
     /(contacts|call_logs|calendar_events|sms_threads|app_blueprints)\.json$/i.test(title);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Preview ${title}`}
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg space-y-3 rounded-t-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 sm:rounded-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-sm font-semibold text-[var(--ink-primary)]">{title}</h3>
-            {subtitle ? (
-              <p className="font-mono-tech truncate text-[11px] text-[var(--ink-muted)]">
-                {subtitle}
-              </p>
+    <Drawer.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
+        <Drawer.Content
+          aria-label={`Preview ${title}`}
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90vh] w-full max-w-lg flex-col gap-3 rounded-t-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-4 outline-none"
+        >
+          <div className="mx-auto h-1.5 w-10 shrink-0 rounded-full bg-[var(--border-strong)]" />
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <Drawer.Title className="truncate text-sm font-semibold text-[var(--ink-primary)]">
+                {title}
+              </Drawer.Title>
+              {subtitle ? (
+                <Drawer.Description className="font-mono-tech truncate text-[11px] text-[var(--ink-muted)]">
+                  {subtitle}
+                </Drawer.Description>
+              ) : (
+                <Drawer.Description className="sr-only">File preview dialog</Drawer.Description>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-[var(--ink-primary)] active:scale-[0.95]"
+            >
+              <X className="h-4 w-4" strokeWidth={2} />
+            </button>
+          </div>
+
+          <div className="overflow-y-auto">
+            {loading ? (
+              <div className="flex h-40 items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-xs text-[var(--ink-secondary)]">
+                Loading preview…
+              </div>
+            ) : error ? (
+              <div className="rounded-xl border border-[var(--status-danger)] bg-[var(--bg-subtle)] p-4 text-xs text-[var(--status-danger)]">
+                {error}
+              </div>
+            ) : isImage ? (
+              <img
+                src={src}
+                alt={title}
+                className="mx-auto max-h-[55vh] w-full rounded-xl bg-[var(--bg-subtle)] object-contain"
+              />
+            ) : isVideo ? (
+              <video controls playsInline src={src} className="max-h-[55vh] w-full rounded-xl bg-black" />
+            ) : isAudio ? (
+              <div className="space-y-3 rounded-xl bg-[var(--bg-subtle)] p-4">
+                <div className="flex items-center gap-2 text-xs font-medium text-[var(--ink-primary)]">
+                  <Music className="h-4 w-4 text-[var(--accent)]" strokeWidth={2} />
+                  <span className="truncate">{title}</span>
+                </div>
+                <audio controls src={src} className="w-full" />
+              </div>
+            ) : isStructuredJson && textContent ? (
+              <StructuredJsonPreview title={title} text={textContent} />
+            ) : textContent ? (
+              <pre className="font-mono-tech max-h-[55vh] overflow-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 text-[11px] leading-relaxed text-[var(--ink-primary)]">
+                {textContent}
+              </pre>
+            ) : (
+              <div className="flex flex-col items-center gap-2 rounded-xl bg-[var(--bg-subtle)] p-6 text-center text-xs text-[var(--ink-secondary)]">
+                <FileText className="h-6 w-6 text-[var(--ink-muted)]" strokeWidth={1.75} />
+                <p className="font-semibold text-[var(--ink-primary)]">No inline preview for .{ext || 'file'}</p>
+                <p>You can still restore or manage this file safely.</p>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-2.5 text-[11px] text-[var(--ink-muted)]">
+            {typeof sizeBytes === 'number' && sizeBytes > 0 ? (
+              <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono-tech tabular-nums">
+                {formatBytes(sizeBytes)}
+              </span>
+            ) : null}
+            {mtimeMs && mtimeMs > 0 ? (
+              <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1">
+                {new Date(mtimeMs).toLocaleDateString()}
+              </span>
             ) : null}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close preview"
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-[var(--ink-primary)] active:scale-[0.95]"
-          >
-            <X className="h-4 w-4" strokeWidth={2} />
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="flex h-40 items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-xs text-[var(--ink-secondary)]">
-            Loading preview…
-          </div>
-        ) : error ? (
-          <div className="rounded-xl border border-[var(--status-danger)] bg-[var(--bg-subtle)] p-4 text-xs text-[var(--status-danger)]">
-            {error}
-          </div>
-        ) : isImage ? (
-          <img
-            src={src}
-            alt={title}
-            className="mx-auto max-h-[55vh] w-full rounded-xl bg-[var(--bg-subtle)] object-contain"
-          />
-        ) : isVideo ? (
-          <video controls playsInline src={src} className="max-h-[55vh] w-full rounded-xl bg-black" />
-        ) : isAudio ? (
-          <div className="space-y-3 rounded-xl bg-[var(--bg-subtle)] p-4">
-            <div className="flex items-center gap-2 text-xs font-medium text-[var(--ink-primary)]">
-              <Music className="h-4 w-4 text-[var(--accent)]" strokeWidth={2} />
-              <span className="truncate">{title}</span>
-            </div>
-            <audio controls src={src} className="w-full" />
-          </div>
-        ) : isStructuredJson && textContent ? (
-          <StructuredJsonPreview title={title} text={textContent} />
-        ) : textContent ? (
-          <pre className="font-mono-tech max-h-[55vh] overflow-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 text-[11px] leading-relaxed text-[var(--ink-primary)]">
-            {textContent}
-          </pre>
-        ) : (
-          <div className="flex flex-col items-center gap-2 rounded-xl bg-[var(--bg-subtle)] p-6 text-center text-xs text-[var(--ink-secondary)]">
-            <FileText className="h-6 w-6 text-[var(--ink-muted)]" strokeWidth={1.75} />
-            <p className="font-semibold text-[var(--ink-primary)]">No inline preview for .{ext || 'file'}</p>
-            <p>You can still restore or manage this file safely.</p>
-          </div>
-        )}
-
-        <div className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-2.5 text-[11px] text-[var(--ink-muted)]">
-          {typeof sizeBytes === 'number' && sizeBytes > 0 ? (
-            <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono-tech tabular-nums">
-              {formatBytes(sizeBytes)}
-            </span>
-          ) : null}
-          {mtimeMs && mtimeMs > 0 ? (
-            <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1">
-              {new Date(mtimeMs).toLocaleDateString()}
-            </span>
-          ) : null}
-        </div>
-      </div>
-    </div>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
   );
 }

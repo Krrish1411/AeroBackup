@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Moon, Palette, ShieldCheck, Sun, Zap } from 'lucide-react';
+import { Check, ChevronDown, Moon, Palette, ShieldCheck, Sun, Zap } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
 import { useAppStore } from '../../store/useAppStore';
 import { useThemeStore, type AccentPreset } from '../../store/useThemeStore';
@@ -16,6 +16,7 @@ const ACCENTS: { id: AccentPreset; label: string }[] = [
 export default function OnboardingFlow() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [busy, setBusy] = useState(false);
+  const [showShizukuGuide, setShowShizukuGuide] = useState(false);
 
   const tierStatus = useAppStore((s) => s.tierStatus);
   const refreshTierStatus = useAppStore((s) => s.refreshTierStatus);
@@ -63,9 +64,10 @@ export default function OnboardingFlow() {
           </div>
 
           <p className="text-sm leading-relaxed text-[var(--ink-secondary)]">
-            AeroBackup needs All Files Access plus optional SMS, Call Log, and
-            Contacts permissions to pack lossless archives locally. Nothing is
-            ever uploaded.
+            AeroBackup needs All Files Access plus optional Contacts, Call Logs,
+            and Calendar permissions to pack lossless archives locally. SMS
+            Threads &amp; App Data (Android/data) unlock via optional Tier 2
+            Shizuku. Nothing is ever uploaded.
           </p>
 
           <div className="space-y-2">
@@ -86,7 +88,7 @@ export default function OnboardingFlow() {
               onClick={() => void runAction(() => aeroBridge.requestPermissions())}
               className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 text-sm font-medium active:scale-[0.98]"
             >
-              <span>Grant SMS, Calls & Contacts</span>
+              <span>Grant Contacts, Call Logs &amp; Calendar</span>
               {tierStatus?.tier1Granted ? (
                 <Check className="h-4 w-4 text-[var(--status-success)]" />
               ) : null}
@@ -116,7 +118,7 @@ export default function OnboardingFlow() {
             <div>
               <h2 className="text-base font-semibold">Optional Tier 2 Shizuku</h2>
               <p className="text-xs text-[var(--ink-secondary)]">
-                Unlocks Android/data, OBB, and silent batch APK installs.
+                Unlocks SMS Threads, App Data (Android/data), OBB, and silent APK installs.
               </p>
             </div>
           </div>
@@ -130,6 +132,28 @@ export default function OnboardingFlow() {
             />
           </div>
 
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+            <button
+              type="button"
+              onClick={() => setShowShizukuGuide((prev) => !prev)}
+              aria-expanded={showShizukuGuide}
+              className="flex min-h-[44px] w-full cursor-pointer items-center justify-between px-3.5 text-xs font-semibold text-[var(--ink-primary)]"
+            >
+              <span>How to enable Shizuku (3 quick steps)</span>
+              <ChevronDown
+                className={`h-4 w-4 transition-transform ${showShizukuGuide ? 'rotate-180' : ''}`}
+                strokeWidth={2}
+              />
+            </button>
+            {showShizukuGuide ? (
+              <ol className="list-decimal space-y-1.5 border-t border-[var(--border-subtle)] px-7 py-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                <li>Install Shizuku from Play Store or GitHub.</li>
+                <li>Start via Wireless Debugging in Android Developer Options.</li>
+                <li>Tap &ldquo;Authorize AeroBackup&rdquo; below.</li>
+              </ol>
+            ) : null}
+          </div>
+
           {tierStatus?.shizukuInstalled ? (
             <button
               type="button"
@@ -138,32 +162,41 @@ export default function OnboardingFlow() {
               className="min-h-[44px] w-full cursor-pointer rounded-xl px-4 text-sm font-semibold active:scale-[0.98]"
               style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
             >
-              {tierStatus.shizukuGranted ? 'Shizuku Granted' : 'Grant Shizuku Access'}
+              {tierStatus.shizukuGranted ? 'Shizuku Granted' : 'Authorize AeroBackup'}
             </button>
           ) : null}
 
-          <button
-            type="button"
-            onClick={() => setStep(3)}
-            className="min-h-[44px] w-full cursor-pointer rounded-xl border px-4 text-sm font-semibold active:scale-[0.98]"
-            style={
-              tierStatus?.shizukuGranted
-                ? {
-                    backgroundColor: 'var(--accent)',
-                    borderColor: 'var(--accent)',
-                    color: 'var(--accent-ink)',
-                  }
-                : {
-                    backgroundColor: 'var(--bg-subtle)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--ink-primary)',
-                  }
-            }
-          >
-            {tierStatus?.shizukuGranted
-              ? 'Continue with Tier 2'
-              : 'Skip for now — Use Tier 1'}
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="min-h-[44px] cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] active:scale-[0.98]"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={() => setStep(3)}
+              className="min-h-[44px] flex-1 cursor-pointer rounded-xl border px-4 text-sm font-semibold active:scale-[0.98]"
+              style={
+                tierStatus?.shizukuGranted
+                  ? {
+                      backgroundColor: 'var(--accent)',
+                      borderColor: 'var(--accent)',
+                      color: 'var(--accent-ink)',
+                    }
+                  : {
+                      backgroundColor: 'var(--bg-subtle)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--ink-primary)',
+                    }
+              }
+            >
+              {tierStatus?.shizukuGranted
+                ? 'Continue with Tier 2'
+                : 'Skip for now — Use Tier 1'}
+            </button>
+          </div>
         </section>
       ) : null}
 
@@ -218,14 +251,23 @@ export default function OnboardingFlow() {
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={completeOnboarding}
-            className="min-h-[44px] w-full cursor-pointer rounded-xl px-4 text-sm font-semibold active:scale-[0.98]"
-            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-          >
-            Start Using AeroBackup
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              className="min-h-[44px] cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 text-sm font-semibold text-[var(--ink-primary)] active:scale-[0.98]"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              onClick={completeOnboarding}
+              className="min-h-[44px] flex-1 cursor-pointer rounded-xl px-4 text-sm font-semibold active:scale-[0.98]"
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+            >
+              Start Using AeroBackup
+            </button>
+          </div>
         </section>
       ) : null}
     </div>

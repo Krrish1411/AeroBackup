@@ -117,8 +117,8 @@ export default function DashboardView() {
           </div>
           <p className="text-xs text-[var(--ink-secondary)]">
             {isTier2
-              ? 'Full access enabled for Android/data, OBB, and silent batch APK installs.'
-              : 'Covers media, documents, SMS, calls, contacts, and APKs offline.'}
+              ? 'Full access enabled for SMS Threads, Android/data, OBB, and silent batch APK installs.'
+              : 'Covers media, documents, Contacts, Call Logs, Calendar, and APKs offline. Add Shizuku for SMS Threads & Android/data.'}
           </p>
         </div>
 

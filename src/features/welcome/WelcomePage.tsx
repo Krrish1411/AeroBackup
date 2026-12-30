@@ -28,7 +28,7 @@ const FEATURES = [
   {
     icon: Zap,
     title: '3-Tier Non-Root + Shizuku',
-    body: 'Tier 1 covers media, SMS, calls, contacts, and APKs. Add Shizuku for Android/data.',
+    body: 'Tier 1 covers media, Contacts, Call Logs, Calendar & APKs. Add Shizuku for SMS Threads & Android/data.',
   },
   {
     icon: Sparkles,
