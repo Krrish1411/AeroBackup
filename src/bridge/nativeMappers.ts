@@ -92,6 +92,7 @@ function mapAppStorageItem(raw: unknown): AppStorageItem {
     dataBytes: num(obj, 'dataBytes', 'dataBytes'),
     cacheBytes: num(obj, 'cacheBytes', 'cacheBytes'),
     totalBytes: num(obj, 'totalBytes', 'totalBytes'),
+    iconPath: str(obj, 'iconPath', 'iconPath') || undefined,
   };
 }
 

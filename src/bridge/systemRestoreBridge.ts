@@ -1,11 +1,21 @@
+import { Capacitor } from '@capacitor/core';
 import { isNativeAndroid } from './nativeHelpers';
-import { SystemRestore } from './nativePlugins';
+import { DeviceUtilities, SystemRestore } from './nativePlugins';
 import type { RestoreConflictPolicy, SystemRestoreSummary } from './types';
+
+export type SystemAppTarget = 'contacts' | 'dialer' | 'gallery' | 'calendar';
 
 export interface PickedFolderResult {
   cancelled: boolean;
   path?: string;
   displayName?: string;
+}
+
+export interface PreviewFileResult {
+  filePath: string;
+  sizeBytes: number;
+  ext: string;
+  textContent?: string;
 }
 
 export interface ApplySystemRestoreOptions {
@@ -18,6 +28,14 @@ export interface ApplySystemRestoreOptions {
   restoreCalendar: boolean;
   restoreMediaInPlace: boolean;
   cleanupStaging?: boolean;
+}
+
+export function toWebViewFileUrl(filePath: string): string {
+  if (!filePath) return '';
+  if (filePath.startsWith('http://') || filePath.startsWith('https://') || filePath.startsWith('data:')) {
+    return filePath;
+  }
+  return isNativeAndroid() ? Capacitor.convertFileSrc(filePath) : filePath;
 }
 
 export async function pickCustomFolder(): Promise<PickedFolderResult> {
@@ -72,4 +90,44 @@ export async function cleanupRestoreStaging(
 ): Promise<{ cleaned: boolean }> {
   if (!isNativeAndroid()) return { cleaned: true };
   return SystemRestore.cleanupRestoreStaging({ stagingDir });
+}
+
+export async function restartApp(): Promise<void> {
+  if (!isNativeAndroid()) {
+    window.location.reload();
+    return;
+  }
+  await DeviceUtilities.restartApp();
+}
+
+export async function openSystemApp(target: SystemAppTarget): Promise<boolean> {
+  if (!isNativeAndroid()) return true;
+  const res = await DeviceUtilities.openSystemApp({ target });
+  return Boolean(res.launched);
+}
+
+export async function extractPreviewFile(
+  archivePath: string,
+  entryPath: string
+): Promise<PreviewFileResult> {
+  if (!isNativeAndroid()) {
+    return {
+      filePath: entryPath,
+      sizeBytes: 2048,
+      ext: entryPath.split('.').pop()?.toLowerCase() ?? '',
+      textContent: entryPath.endsWith('.json')
+        ? JSON.stringify(
+            [{ name: 'Preview Contact', phone: '+91 98765 43210' }],
+            null,
+            2
+          )
+        : `Preview placeholder for ${entryPath} (run on Android to inspect real file contents).`,
+    };
+  }
+  return DeviceUtilities.extractPreviewFile({ archivePath, entryPath });
+}
+
+export async function cleanupPreviewCache(): Promise<void> {
+  if (!isNativeAndroid()) return;
+  await DeviceUtilities.cleanupPreviewCache().catch(() => undefined);
 }

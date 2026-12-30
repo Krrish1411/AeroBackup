@@ -111,7 +111,7 @@ export function SlidingTabs<T extends string>({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`relative z-10 min-h-[44px] flex-1 cursor-pointer rounded-lg px-3 py-2 text-sm font-medium transition-colors active:scale-[0.97] ${
+            className={`relative z-10 min-h-[44px] flex-1 cursor-pointer whitespace-nowrap rounded-lg px-2 py-2 text-xs font-medium transition-colors active:scale-[0.97] sm:px-3 sm:text-sm ${
               selected
                 ? 'text-[var(--ink-primary)]'
                 : 'text-[var(--ink-secondary)]'

@@ -136,6 +136,7 @@ export interface AppStorageItem {
   dataBytes: number;
   cacheBytes: number;
   totalBytes: number;
+  iconPath?: string;
 }
 
 export interface DeviceStorageBreakdown {

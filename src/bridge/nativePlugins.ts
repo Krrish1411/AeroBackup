@@ -121,6 +121,23 @@ export interface SystemRestoreNativePlugin {
   cleanupRestoreStaging: (o: { stagingDir: string }) => Promise<{ cleaned: boolean }>;
 }
 
+export interface DeviceUtilitiesNativePlugin {
+  restartApp: () => Promise<{ restarting: boolean }>;
+  openSystemApp: (o: {
+    target: 'contacts' | 'dialer' | 'gallery' | 'calendar';
+  }) => Promise<{ launched: boolean }>;
+  extractPreviewFile: (o: {
+    archivePath: string;
+    entryPath: string;
+  }) => Promise<{
+    filePath: string;
+    sizeBytes: number;
+    ext: string;
+    textContent?: string;
+  }>;
+  cleanupPreviewCache: () => Promise<{ cleaned: boolean }>;
+}
+
 export const AeroCore = registerPlugin<AeroCoreNativePlugin>('AeroCore');
 export const AndroidData = registerPlugin<AndroidDataNativePlugin>('AndroidData');
 export const ShizukuBridge =
@@ -128,3 +145,5 @@ export const ShizukuBridge =
 export const UsbLink = registerPlugin<UsbLinkNativePlugin>('UsbLink');
 export const SystemRestore =
   registerPlugin<SystemRestoreNativePlugin>('SystemRestore');
+export const DeviceUtilities =
+  registerPlugin<DeviceUtilitiesNativePlugin>('DeviceUtilities');

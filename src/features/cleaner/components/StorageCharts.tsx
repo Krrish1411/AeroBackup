@@ -131,9 +131,7 @@ export function CategoryBarChart({
       {categories.map((cat, idx) => {
         const pct = cat.bytes > 0 ? Math.max(2, (cat.bytes / maxBytes) * 100) : 0;
         const color = SEGMENT_COLORS[idx % SEGMENT_COLORS.length];
-        const clickable =
-          Boolean(onSelectCategory) &&
-          (cat.category === 'Installed Apps' || cat.category === 'System Apps');
+        const clickable = Boolean(onSelectCategory);
         const content = (
           <>
             <div className="flex items-center justify-between gap-2 text-xs">

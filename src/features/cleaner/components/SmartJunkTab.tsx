@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, Folder, MessageSquare, Package, Scale } from 'lucide-react';
+import { Check, Eye, Folder, MessageSquare, Package, Scale } from 'lucide-react';
 import type { FileItem, StorageScanResult } from '../../../bridge/types';
+import { FilePreviewSheet } from '../../../components/FilePreviewSheet';
 import { formatBytes, middleTruncate } from '../../../lib/formatBytes';
 import { useCleanerStore } from '../../../store/useCleanerStore';
 
@@ -21,17 +22,19 @@ function SelectableFileRow({
   item,
   checked,
   onToggle,
+  onPreview,
 }: {
   item: FileItem;
   checked: boolean;
   onToggle: () => void;
+  onPreview: () => void;
 }) {
   return (
-    <li>
+    <li className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2">
       <button
         type="button"
         onClick={onToggle}
-        className="flex min-h-[48px] w-full cursor-pointer items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-left active:scale-[0.99]"
+        className="flex min-h-[40px] min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
       >
         <span
           className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border"
@@ -44,19 +47,25 @@ function SelectableFileRow({
           {checked ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : null}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium text-[var(--ink-primary)]">
-            {item.name}
-          </p>
+          <p className="truncate text-xs font-medium text-[var(--ink-primary)]">{item.name}</p>
           <p
             title={item.path}
             className="font-mono-tech break-all text-[11px] text-[var(--ink-muted)] sm:truncate sm:break-normal"
           >
-            {middleTruncate(item.path, 42)}
+            {middleTruncate(item.path, 38)}
           </p>
         </div>
         <span className="font-mono-tech tabular-nums shrink-0 text-xs font-semibold text-[var(--ink-secondary)]">
           {formatBytes(item.sizeBytes)}
         </span>
+      </button>
+      <button
+        type="button"
+        onClick={onPreview}
+        aria-label={`Preview ${item.name}`}
+        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--bg-surface)] text-[var(--accent)] active:scale-[0.95]"
+      >
+        <Eye className="h-4 w-4" strokeWidth={2} />
       </button>
     </li>
   );
@@ -64,8 +73,13 @@ function SelectableFileRow({
 
 export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
   const [filter, setFilter] = useState<JunkFilter>('large');
+  const [previewItem, setPreviewItem] = useState<FileItem | null>(null);
   const selected = useCleanerStore((s) => s.selectedPathsForPurge);
   const togglePath = useCleanerStore((s) => s.togglePath);
+
+  const telegramItems = scanResult.largestFiles.filter((f) =>
+    f.path.toLowerCase().includes('telegram')
+  );
 
   return (
     <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
@@ -105,6 +119,7 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
                 item={item}
                 checked={selected.has(item.path)}
                 onToggle={() => togglePath(item.path)}
+                onPreview={() => setPreviewItem(item)}
               />
             ))}
           </ul>
@@ -115,9 +130,7 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
-              <p className="text-[11px] font-medium text-[var(--ink-muted)]">
-                WhatsApp Received
-              </p>
+              <p className="text-[11px] font-medium text-[var(--ink-muted)]">WhatsApp Received</p>
               <p className="font-mono-tech tabular-nums mt-1 text-base font-semibold">
                 {formatBytes(scanResult.whatsappReceivedBytes)}
               </p>
@@ -131,9 +144,7 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
               </p>
             </div>
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
-              <p className="text-[11px] font-medium text-[var(--ink-muted)]">
-                Telegram / Docs &amp; Cache
-              </p>
+              <p className="text-[11px] font-medium text-[var(--ink-muted)]">Telegram Bloat</p>
               <p className="font-mono-tech tabular-nums mt-1 text-base font-semibold">
                 {formatBytes(scanResult.telegramBytes)}
               </p>
@@ -141,7 +152,7 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
           </div>
 
           {scanResult.whatsappSentFiles.length === 0 ? (
-            <p className="rounded-xl bg-[var(--bg-subtle)] p-6 text-center text-xs text-[var(--ink-secondary)]">
+            <p className="rounded-xl bg-[var(--bg-subtle)] p-5 text-center text-xs text-[var(--ink-secondary)]">
               No WhatsApp Sent or cache files found.
             </p>
           ) : (
@@ -154,9 +165,7 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
                   );
                   for (const f of scanResult.whatsappSentFiles) {
                     const isChecked = selected.has(f.path);
-                    if (allSelected ? isChecked : !isChecked) {
-                      togglePath(f.path);
-                    }
+                    if (allSelected ? isChecked : !isChecked) togglePath(f.path);
                   }
                 }}
                 className="min-h-[40px] cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--accent)] active:scale-[0.97]"
@@ -170,11 +179,31 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
                     item={item}
                     checked={selected.has(item.path)}
                     onToggle={() => togglePath(item.path)}
+                    onPreview={() => setPreviewItem(item)}
                   />
                 ))}
               </ul>
             </div>
           )}
+
+          {telegramItems.length > 0 ? (
+            <div className="space-y-2 pt-1">
+              <p className="text-xs font-semibold text-[var(--ink-primary)]">
+                Large Telegram Files ({telegramItems.length})
+              </p>
+              <ul className="space-y-1.5">
+                {telegramItems.map((item) => (
+                  <SelectableFileRow
+                    key={item.path}
+                    item={item}
+                    checked={selected.has(item.path)}
+                    onToggle={() => togglePath(item.path)}
+                    onPreview={() => setPreviewItem(item)}
+                  />
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -191,6 +220,7 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
                 item={item}
                 checked={selected.has(item.path)}
                 onToggle={() => togglePath(item.path)}
+                onPreview={() => setPreviewItem(item)}
               />
             ))}
           </ul>
@@ -236,6 +266,16 @@ export function SmartJunkTab({ scanResult }: SmartJunkTabProps) {
           </ul>
         )
       ) : null}
+
+      <FilePreviewSheet
+        open={Boolean(previewItem)}
+        onClose={() => setPreviewItem(null)}
+        title={previewItem?.name ?? ''}
+        subtitle={previewItem?.path}
+        filePath={previewItem?.path}
+        sizeBytes={previewItem?.sizeBytes}
+        mtimeMs={previewItem?.mtimeMs}
+      />
     </section>
   );
 }
