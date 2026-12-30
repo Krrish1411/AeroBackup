@@ -36,6 +36,12 @@ class UsbLinkPlugin : Plugin() {
     @Volatile
     private var running: Boolean = false
 
+    @Volatile
+    private var activeMode: String = "usb"
+
+    @Volatile
+    private var boundHost: String = "127.0.0.1"
+
     override fun handleOnDestroy() {
         stopServerInternal()
         pool.shutdownNow()
@@ -44,6 +50,9 @@ class UsbLinkPlugin : Plugin() {
 
     private fun statusJson(): JSObject = JSObject().apply {
         put("running", running)
+        put("mode", activeMode)
+        put("host", boundHost)
+        put("url", if (running) "http://$boundHost:$PORT/" else "")
         put("port", PORT)
         put("pin", if (running) auth.sessionPin else "")
         put("adbCommand", "adb forward tcp:$PORT tcp:$PORT")
@@ -63,20 +72,33 @@ class UsbLinkPlugin : Plugin() {
         } catch (_: Exception) {
         }
         serverSocket = null
+        boundHost = "127.0.0.1"
         auth.clearSession()
     }
 
     @PluginMethod
     fun startUsbLink(call: PluginCall) {
-        if (running) {
+        val requestedMode = if (call.getString("mode") == "wifi") "wifi" else "usb"
+        if (running && activeMode == requestedMode) {
             call.resolve(statusJson())
             return
         }
+        if (running) {
+            stopServerInternal()
+        }
+        val targetHost = if (requestedMode == "wifi") {
+            LocalIpResolver.findPrivateIpv4()
+                ?: return call.reject("Connect to Wi-Fi or turn on Personal Hotspot first.")
+        } else {
+            "127.0.0.1"
+        }
         try {
             auth.startSession()
-            val loopback = InetAddress.getByName("127.0.0.1")
-            val server = ServerSocket(PORT, 8, loopback)
+            val bindAddr = InetAddress.getByName(targetHost)
+            val server = ServerSocket(PORT, 8, bindAddr)
             serverSocket = server
+            activeMode = requestedMode
+            boundHost = targetHost
             running = true
             pool.execute {
                 while (running && !server.isClosed) {
@@ -91,7 +113,7 @@ class UsbLinkPlugin : Plugin() {
             call.resolve(statusJson())
         } catch (err: Exception) {
             stopServerInternal()
-            call.reject("Failed to start USB Link: ${err.message}")
+            call.reject("Failed to start PC Link: ${err.message}")
         }
     }
 
