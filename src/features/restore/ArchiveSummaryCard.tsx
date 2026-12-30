@@ -28,7 +28,7 @@ export function ArchiveSummaryCard({
         <div className="min-w-0">
           <p className="text-sm font-semibold">{manifest.deviceModel}</p>
           <p className="font-mono-tech text-xs text-[var(--ink-muted)]">
-            Tier {manifest.tierUsed} · {manifest.entryCount} entries ·{' '}
+            {manifest.tierUsed === 2 ? 'Advanced Mode' : 'Standard Mode'} · {manifest.entryCount} items ·{' '}
             {formatBytes(manifest.totalOriginalBytes)} → {formatBytes(manifest.totalStoredBytes)} (
             {formatRatio(manifest.totalOriginalBytes, manifest.totalStoredBytes)})
           </p>
@@ -44,12 +44,12 @@ export function ArchiveSummaryCard({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap gap-2 text-[11px] text-[var(--ink-secondary)]">
-        <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono-tech tabular-nums">
-          Dedup saved: {formatBytes(manifest.dedupSavedBytes)}
+      <div className="flex flex-wrap gap-2 text-xs text-[var(--ink-secondary)]">
+        <span className="rounded-full bg-[var(--bg-tonal)] px-3 py-1 font-mono-tech tabular-nums">
+          Smart dedupe saved: {formatBytes(manifest.dedupSavedBytes)}
         </span>
-        <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 font-mono-tech tabular-nums">
-          JXL saved: {formatBytes(manifest.jxlSavedBytes)}
+        <span className="rounded-full bg-[var(--bg-tonal)] px-3 py-1 font-mono-tech tabular-nums">
+          Photo saver: {formatBytes(manifest.jxlSavedBytes)}
         </span>
       </div>
 
@@ -64,8 +64,8 @@ export function ArchiveSummaryCard({
           <ShieldCheck className="h-4 w-4" strokeWidth={2} />
           <span>
             {verifyState === 'verifying'
-              ? 'Verifying BLAKE3 Checksums…'
-              : 'Verify Integrity (BLAKE3)'}
+              ? 'Checking Backup Health…'
+              : 'Check Backup Health'}
           </span>
         </button>
         {confirmDelete ? (

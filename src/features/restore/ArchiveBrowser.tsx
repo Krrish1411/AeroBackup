@@ -152,9 +152,9 @@ export function ArchiveBrowser({
             setCategory('all');
             setVisibleCount(PAGE_SIZE);
           }}
-          className="min-h-[36px] cursor-pointer rounded-full border px-3 text-xs font-medium active:scale-[0.97]"
+          className="min-h-[44px] cursor-pointer rounded-full border px-3.5 text-xs font-medium active:scale-[0.97]"
           style={{
-            backgroundColor: category === 'all' ? 'var(--accent)' : 'var(--bg-subtle)',
+            backgroundColor: category === 'all' ? 'var(--accent)' : 'var(--bg-tonal)',
             borderColor: category === 'all' ? 'var(--accent)' : 'var(--border-subtle)',
             color: category === 'all' ? 'var(--accent-ink)' : 'var(--ink-secondary)',
           }}
@@ -171,9 +171,9 @@ export function ArchiveBrowser({
                 setCategory(cat);
                 setVisibleCount(PAGE_SIZE);
               }}
-              className="min-h-[36px] cursor-pointer rounded-full border px-3 text-xs font-medium capitalize active:scale-[0.97]"
+              className="min-h-[44px] cursor-pointer rounded-full border px-3.5 text-xs font-medium capitalize active:scale-[0.97]"
               style={{
-                backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
+                backgroundColor: active ? 'var(--accent)' : 'var(--bg-tonal)',
                 borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
                 color: active ? 'var(--accent-ink)' : 'var(--ink-secondary)',
               }}
@@ -186,7 +186,7 @@ export function ArchiveBrowser({
           <button
             type="button"
             onClick={toggleSelectFiltered}
-            className="min-h-[36px] cursor-pointer rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--accent)] active:scale-[0.97]"
+            className="min-h-[44px] cursor-pointer rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--accent)] active:scale-[0.97]"
           >
             {allFilteredSelected ? 'Clear Selection' : 'Select All Filtered'}
           </button>
@@ -197,8 +197,8 @@ export function ArchiveBrowser({
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold">Silent Batch Install APKs</p>
-            <p className="text-[11px] text-[var(--ink-secondary)]">
-              Uses Tier 2 Shizuku to install restored APKs automatically.
+            <p className="text-xs text-[var(--ink-secondary)]">
+              Uses Advanced Mode (Shizuku) to install restored apps automatically.
             </p>
           </div>
           <Switch.Root
@@ -233,7 +233,7 @@ export function ArchiveBrowser({
                   type="button"
                   onClick={() => togglePath(entry.archivePath)}
                   aria-label={`Select ${entry.archivePath}`}
-                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center"
                 >
                   <span
                     className="flex h-5 w-5 items-center justify-center rounded-md border"
@@ -257,7 +257,7 @@ export function ArchiveBrowser({
                   >
                     {middleTruncate(entry.archivePath, 38)}
                   </p>
-                  <p className="font-mono-tech tabular-nums text-[11px] text-[var(--ink-muted)]">
+                  <p className="font-mono-tech tabular-nums text-xs text-[var(--ink-muted)]">
                     {entry.category} · {formatBytes(entry.originalSize)}
                   </p>
                 </button>
@@ -265,7 +265,7 @@ export function ArchiveBrowser({
                   type="button"
                   onClick={() => void openPreview(entry)}
                   aria-label={`Preview ${entry.archivePath}`}
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[var(--bg-surface)] text-[var(--accent)] active:scale-[0.95]"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[var(--bg-surface)] text-[var(--accent)] active:scale-[0.95]"
                 >
                   <Eye className="h-4 w-4" strokeWidth={2} />
                 </button>
@@ -306,7 +306,7 @@ export function ArchiveBrowser({
             Restore All ({entries.length})
           </button>
         </div>
-        <p className="text-center text-[11px] text-[var(--ink-muted)]">
+        <p className="text-center text-xs text-[var(--ink-muted)]">
           Tap any filename or eye icon to preview before restoring.
         </p>
       </div>

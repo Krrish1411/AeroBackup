@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { toast } from 'sonner';
-import { Archive, FileSearch } from 'lucide-react';
+import { Archive } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
 import {
   isInvalidPassphraseError,
@@ -20,6 +20,8 @@ import { useAppStore } from '../../store/useAppStore';
 import { useHistoryStore } from '../../store/useHistoryStore';
 import { ArchiveBrowser } from './ArchiveBrowser';
 import { ArchiveSummaryCard } from './ArchiveSummaryCard';
+import { FormattedPhoneBanner } from './FormattedPhoneBanner';
+import { PreRestoreDryRunCard } from './PreRestoreDryRunCard';
 import { executeRestoreJob } from './restoreActions';
 import { RestoreOptionsCard } from './RestoreOptionsCard';
 import { PassphrasePromptSheet, RestoreProgressSheet } from './RestoreProgressSheet';
@@ -27,6 +29,7 @@ import {
   RestoreVerificationReceipt,
   type RestoreReceipt,
 } from './RestoreVerificationReceipt';
+import { WhatsAppRestoreGuideSheet } from './WhatsAppRestoreGuideSheet';
 
 const ABK1_MAGIC = [0x41, 0x42, 0x4b, 0x31];
 
@@ -56,6 +59,7 @@ export default function RestoreView() {
   const [promptOpen, setPromptOpen] = useState(false);
   const [promptError, setPromptError] = useState<string | null>(null);
   const [jobProgress, setJobProgress] = useState<JobProgressEvent | null>(null);
+  const [waGuideOpen, setWaGuideOpen] = useState(false);
 
   const openArchive = useCallback(async (path: string, pw?: string) => {
     setActivePath(path);
@@ -112,10 +116,10 @@ export default function RestoreView() {
     }
     const valid = await hasAbk1Magic(file);
     if (!valid) {
-      toast.error('Invalid file header — expected ABK1 magic bytes.');
+      toast.error('This file is not a valid AeroBackup archive.');
       return;
     }
-    toast.success(`Validated ${file.name} (ABK1 header OK).`);
+    toast.success(`Loaded ${file.name} (valid AeroBackup file).`);
     const nativePath = `/storage/emulated/0/AeroBackup/${file.name}`;
     void openArchive(nativePath);
   };
@@ -128,7 +132,7 @@ export default function RestoreView() {
       const ok = await aeroBridge.verifyArchive(activePath, setJobProgress, archivePassphrase);
       setVerifyState(ok ? 'ok' : 'corrupt');
       toast[ok ? 'success' : 'error'](
-        ok ? 'BLAKE3 integrity check passed 100%.' : 'Archive failed cryptographic verification.'
+        ok ? 'Backup health check passed 100%.' : 'Backup file failed health check.'
       );
     } catch (err) {
       setVerifyState('idle');
@@ -143,7 +147,7 @@ export default function RestoreView() {
       try {
         const res = await aeroBridge.pickExternalArchive();
         if (!res.cancelled && res.filePath) {
-          toast.success(`Opened ${res.fileName ?? 'archive'} (ABK1 header OK).`);
+          toast.success(`Opened ${res.fileName ?? 'backup file'} (valid AeroBackup file).`);
           void openArchive(res.filePath);
         }
       } catch (err) {
@@ -204,12 +208,17 @@ export default function RestoreView() {
         <RestoreVerificationReceipt receipt={receipt} onDismiss={() => setReceipt(null)} />
       ) : null}
 
-      <section className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+      <FormattedPhoneBanner
+        onImport={() => void handleOpenOtherArchive()}
+        onOpenWhatsAppGuide={() => setWaGuideOpen(true)}
+      />
+
+      <section className="space-y-3 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold">Restore & Verify</h2>
+            <h2 className="text-base font-semibold">Restore &amp; Verify</h2>
             <p className="text-xs text-[var(--ink-secondary)]">
-              Select a local archive or open any .aerobackup file.
+              Select a local backup file or import one from your device.
             </p>
           </div>
           <input
@@ -219,14 +228,6 @@ export default function RestoreView() {
             onChange={(e) => void handleFilePick(e)}
             className="hidden"
           />
-          <button
-            type="button"
-            onClick={() => void handleOpenOtherArchive()}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 text-xs font-semibold active:scale-[0.97]"
-          >
-            <FileSearch className="h-4 w-4" strokeWidth={1.75} />
-            <span>Open Other .aerobackup File</span>
-          </button>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -275,6 +276,15 @@ export default function RestoreView() {
             isTier2={tierStatus?.activeTier === 2}
           />
 
+          <PreRestoreDryRunCard
+            manifest={manifest}
+            selectedEntryIds={[]}
+            restoreMode={restoreMode}
+            conflictPolicy={conflictPolicy}
+            restoreSms={restoreSms}
+            hasTier2={tierStatus?.activeTier === 2}
+          />
+
           <ArchiveBrowser
             key={activePath ?? 'none'}
             archivePath={activePath ?? ''}
@@ -294,13 +304,15 @@ export default function RestoreView() {
 
       <RestoreProgressSheet
         open={verifyState === 'verifying' || restoring}
-        title={verifyState === 'verifying' ? 'Verifying Archive (BLAKE3)' : 'Restoring Files'}
+        title={verifyState === 'verifying' ? 'Checking Backup Health' : 'Restoring Files'}
         progress={jobProgress}
         onCancel={() => {
           setVerifyState('idle');
           setRestoring(false);
         }}
       />
+
+      <WhatsAppRestoreGuideSheet open={waGuideOpen} onOpenChange={setWaGuideOpen} />
 
       <PassphrasePromptSheet
         open={promptOpen}

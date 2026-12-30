@@ -5,6 +5,7 @@ import type {
   RestoreConflictPolicy,
   RestoreMode,
 } from '../../bridge/types';
+import { HelpTipButton } from '../../components/ui/HelpTipButton';
 import { SlidingTabs } from '../../components/ui/SlidingTabs';
 
 const MODE_TABS = [
@@ -65,9 +66,12 @@ export function RestoreOptionsCard({
 
       {mode === 'system' ? (
         <>
-          <div className="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--ink-secondary)]">
-            <p className="font-semibold text-[var(--ink-primary)]">What Will Happen on Restore</p>
-            <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed">
+          <div className="space-y-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3 text-xs text-[var(--ink-secondary)]">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-[var(--ink-primary)]">What Will Happen on Restore</p>
+              <HelpTipButton topic="whatsapp_backup" compact />
+            </div>
+            <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed">
               {impact.hasContacts ? (
                 <li>Contacts → Imported directly into your Phone Contacts app (duplicates skipped)</li>
               ) : null}
@@ -89,13 +93,13 @@ export function RestoreOptionsCard({
           </div>
 
           {impact.hasSms ? (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2.5">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] px-3 py-2.5">
               <div className="min-w-0">
-                <p className="text-xs font-semibold">Restore SMS Threads (Tier 2)</p>
-                <p className="text-[11px] text-[var(--ink-secondary)]">
+                <p className="text-xs font-semibold">Restore SMS Messages</p>
+                <p className="text-xs text-[var(--ink-secondary)]">
                   {isTier2
-                    ? 'Deduplicated insert into Messages via Shizuku.'
-                    : 'Requires active Shizuku Tier 2 permission in Settings.'}
+                    ? 'Safely adds missing messages via Shizuku.'
+                    : 'Requires Advanced Mode (Shizuku) in Settings.'}
                 </p>
               </div>
               <Switch.Root
@@ -126,7 +130,7 @@ export function RestoreOptionsCard({
                     key={opt.id}
                     type="button"
                     onClick={() => onConflictPolicyChange(opt.id)}
-                    className="min-h-[34px] cursor-pointer rounded-full border px-3 text-xs font-semibold active:scale-[0.97]"
+                    className="min-h-[44px] cursor-pointer rounded-full border px-3.5 text-xs font-semibold active:scale-[0.97]"
                     style={{
                       backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
                       borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',

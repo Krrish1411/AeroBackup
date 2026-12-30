@@ -3,6 +3,7 @@ import { Lock, XCircle } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
 import type { JobProgressEvent } from '../../bridge/types';
 import { BottomSheet } from '../../components/ui/BottomSheet';
+import { HelpTipButton } from '../../components/ui/HelpTipButton';
 import { formatBytes } from '../../lib/formatBytes';
 
 interface RestoreProgressSheetProps {
@@ -67,7 +68,7 @@ export function RestoreProgressSheet({
           />
         </div>
 
-        <div className="flex items-center justify-between text-[11px] text-[var(--ink-secondary)]">
+        <div className="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
           <span className="font-mono-tech tabular-nums">
             {formatBytes(progress?.processedBytes ?? 0)} / {formatBytes(progress?.totalBytes ?? 0)}
           </span>
@@ -108,8 +109,8 @@ export function PassphrasePromptSheet({
           onClose();
         }
       }}
-      title="Encrypted Archive"
-      description="Enter the passphrase used when this .aerobackup archive was created."
+      title="Password Required"
+      description="Enter the password used when this backup file was created."
       footer={
         <div className="flex gap-2">
           <button
@@ -136,6 +137,9 @@ export function PassphrasePromptSheet({
       }
     >
       <div className="space-y-2">
+        <div className="flex items-center justify-end">
+          <HelpTipButton topic="encryption_password" />
+        </div>
         <input
           type="password"
           value={value}

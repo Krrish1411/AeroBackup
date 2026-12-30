@@ -52,7 +52,7 @@ export function RestoreVerificationReceipt({
             <p className="text-sm font-semibold text-[var(--ink-primary)]">
               Restore Complete — Verify Your Data
             </p>
-            <p className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
+            <p className="font-mono-tech text-xs text-[var(--ink-muted)]">
               {receipt.archiveName} ·{' '}
               {new Date(receipt.completedAtMs).toLocaleTimeString([], {
                 hour: '2-digit',
@@ -65,13 +65,13 @@ export function RestoreVerificationReceipt({
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss receipt"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--ink-muted)] active:scale-[0.95]"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl bg-[var(--bg-tonal)] text-[var(--ink-muted)] active:scale-[0.95]"
         >
           <X className="h-4 w-4" strokeWidth={2} />
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-1.5 text-[11px] font-medium">
+      <div className="flex flex-wrap gap-1.5 text-xs font-medium">
         {receipt.contactsInserted > 0 ? (
           <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-1">
             {receipt.contactsInserted} Contacts Imported
@@ -123,7 +123,7 @@ export function RestoreVerificationReceipt({
                 key={act.target}
                 type="button"
                 onClick={() => void openSystemApp(act.target)}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.97]"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-tonal)] px-3.5 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.97]"
               >
                 <Icon className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={2} />
                 <span>{act.label}</span>
