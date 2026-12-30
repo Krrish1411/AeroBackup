@@ -18,6 +18,7 @@ import { BackupProgressSheet } from './BackupProgressSheet';
 import { BackupSizeEstimate } from './BackupSizeEstimate';
 import { CustomFoldersPicker } from './CustomFoldersPicker';
 import { FactoryResetWizard } from './FactoryResetWizard';
+import { IncrementalSnapshotCard } from './IncrementalSnapshotCard';
 import { TransferHubCard } from '../settings/TransferHubCard';
 
 const MODE_TABS = [
@@ -51,6 +52,8 @@ export default function BackupWizardView() {
   const [passphrase, setPassphrase] = useState('');
   const [confirmPassphrase, setConfirmPassphrase] = useState('');
   const [passphraseError, setPassphraseError] = useState<string | null>(null);
+  const [quickUpdate, setQuickUpdate] = useState(false);
+  const [baseArchivePath, setBaseArchivePath] = useState('');
 
   const encryptEnabled = encryptOverride ?? hasSensitiveCategories(selected);
   const isAdvanced = tierStatus?.activeTier === 2;
@@ -84,7 +87,10 @@ export default function BackupWizardView() {
     }
     setNameError(null);
     setPassphraseError(null);
-    void startBackup(encryptEnabled ? passphrase : undefined);
+    void startBackup(
+      encryptEnabled ? passphrase : undefined,
+      quickUpdate && baseArchivePath ? baseArchivePath : undefined
+    );
   };
 
   const handleNameKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -248,6 +254,13 @@ export default function BackupWizardView() {
                 if (passphraseError) setPassphraseError(null);
               }}
               error={passphraseError}
+            />
+
+            <IncrementalSnapshotCard
+              enabled={quickUpdate}
+              onToggle={setQuickUpdate}
+              baseArchivePath={baseArchivePath}
+              onBaseArchiveChange={setBaseArchivePath}
             />
 
             <BackupSizeEstimate selected={selected} />

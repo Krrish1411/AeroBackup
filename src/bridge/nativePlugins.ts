@@ -15,6 +15,8 @@ export interface AeroCoreNativePlugin {
     outputFileName: string;
     optionsJson: string;
     passphrase?: string;
+    baseArchivePath?: string;
+    basePassphrase?: string;
   }) => Promise<RawRes>;
   inspectArchive: (o: { archivePath: string; passphrase?: string }) => Promise<RawRes>;
   verifyArchive: (o: {
@@ -150,6 +152,14 @@ export interface DeviceUtilitiesNativePlugin {
   cleanupPreviewCache: () => Promise<{ cleaned: boolean }>;
 }
 
+export interface BiometricVaultNativePlugin {
+  isAvailable: () => Promise<{ available: boolean; enrolled: boolean; reason: string }>;
+  hasSavedPassphrase: () => Promise<{ hasSaved: boolean }>;
+  savePassphrase: (o: { passphrase: string }) => Promise<{ saved: boolean }>;
+  unlockPassphrase: () => Promise<{ passphrase: string }>;
+  clearPassphrase: () => Promise<{ cleared: boolean }>;
+}
+
 export const AeroCore = registerPlugin<AeroCoreNativePlugin>('AeroCore');
 export const AndroidData = registerPlugin<AndroidDataNativePlugin>('AndroidData');
 export const ShizukuBridge =
@@ -159,3 +169,5 @@ export const SystemRestore =
   registerPlugin<SystemRestoreNativePlugin>('SystemRestore');
 export const DeviceUtilities =
   registerPlugin<DeviceUtilitiesNativePlugin>('DeviceUtilities');
+export const BiometricVault =
+  registerPlugin<BiometricVaultNativePlugin>('BiometricVault');

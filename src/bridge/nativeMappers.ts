@@ -58,6 +58,8 @@ export function mapNativeManifest(raw: RawObj): ArchiveManifest {
     dedupSavedBytes: num(raw, 'dedup_saved_bytes', 'dedupSavedBytes'),
     jxlSavedBytes: num(raw, 'jxl_saved_bytes', 'jxlSavedBytes'),
     entryCount: num(raw, 'entry_count', 'entryCount'),
+    baseArchiveId: str(raw, 'base_archive_id', 'baseArchiveId') || undefined,
+    skippedUnchangedCount: num(raw, 'skipped_unchanged_count', 'skippedUnchangedCount') || undefined,
     entries: arr(raw, 'entries').map(mapManifestEntry),
   };
 }

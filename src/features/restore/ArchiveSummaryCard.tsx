@@ -51,6 +51,11 @@ export function ArchiveSummaryCard({
         <span className="rounded-full bg-[var(--bg-tonal)] px-3 py-1 font-mono-tech tabular-nums">
           Photo saver: {formatBytes(manifest.jxlSavedBytes)}
         </span>
+        {(manifest.skippedUnchangedCount ?? 0) > 0 ? (
+          <span className="rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[var(--accent)]">
+            Quick Update · {manifest.skippedUnchangedCount} unchanged files linked
+          </span>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">

@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Lock, XCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Fingerprint, Lock, XCircle } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
+import { biometricBridge } from '../../bridge/biometricBridge';
 import type { JobProgressEvent } from '../../bridge/types';
 import { BottomSheet } from '../../components/ui/BottomSheet';
 import { HelpTipButton } from '../../components/ui/HelpTipButton';
@@ -93,6 +94,38 @@ export function PassphrasePromptSheet({
   onClose,
 }: PassphrasePromptSheetProps) {
   const [value, setValue] = useState('');
+  const [hasSavedBio, setHasSavedBio] = useState(false);
+  const [unlockingBio, setUnlockingBio] = useState(false);
+  const [bioError, setBioError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setBioError(null);
+      return;
+    }
+    let mounted = true;
+    void biometricBridge.hasSavedPassphrase().then((saved) => {
+      if (mounted) setHasSavedBio(saved);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [open]);
+
+  const handleFingerprintUnlock = async () => {
+    setUnlockingBio(true);
+    setBioError(null);
+    try {
+      const pw = await biometricBridge.unlockPassphrase();
+      onSubmit(pw);
+      setValue('');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Fingerprint unlock failed.';
+      if (msg !== 'Cancelled') setBioError(msg);
+    } finally {
+      setUnlockingBio(false);
+    }
+  };
 
   const handleSubmit = () => {
     if (!value) return;
@@ -136,7 +169,18 @@ export function PassphrasePromptSheet({
         </div>
       }
     >
-      <div className="space-y-2">
+      <div className="space-y-2.5">
+        {hasSavedBio ? (
+          <button
+            type="button"
+            disabled={unlockingBio}
+            onClick={() => void handleFingerprintUnlock()}
+            className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-4 text-sm font-semibold text-[var(--accent)] active:scale-[0.98] disabled:opacity-50"
+          >
+            <Fingerprint className="h-5 w-5" strokeWidth={2} />
+            <span>{unlockingBio ? 'Verifying…' : 'Unlock with Fingerprint'}</span>
+          </button>
+        ) : null}
         <div className="flex items-center justify-end">
           <HelpTipButton topic="encryption_password" />
         </div>
@@ -152,6 +196,7 @@ export function PassphrasePromptSheet({
           autoComplete="current-password"
           className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 text-sm text-[var(--ink-primary)] outline-none"
         />
+        {bioError ? <p className="text-xs text-[var(--status-danger)]">{bioError}</p> : null}
         {error ? <p className="text-xs text-[var(--status-danger)]">{error}</p> : null}
       </div>
     </BottomSheet>

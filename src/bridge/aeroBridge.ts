@@ -114,6 +114,8 @@ export const aeroBridge = {
       tier_used: tier.activeTier,
       app_version: APP_VERSION,
       ...(request.passphrase ? { passphrase: request.passphrase } : {}),
+      ...(request.baseArchivePath ? { base_archive_path: request.baseArchivePath } : {}),
+      ...(request.basePassphrase ? { base_passphrase: request.basePassphrase } : {}),
     });
     try {
       const res = await withProgressListener(jobId, onProgress, () =>
@@ -123,6 +125,8 @@ export const aeroBridge = {
           outputFileName: request.outputFileName,
           optionsJson,
           passphrase: request.passphrase,
+          baseArchivePath: request.baseArchivePath,
+          basePassphrase: request.basePassphrase,
         })
       );
       const manifest = mapNativeManifest((res.data ?? {}) as Record<string, unknown>);

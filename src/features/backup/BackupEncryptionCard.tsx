@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react';
 import * as Switch from '@radix-ui/react-switch';
-import { Lock } from 'lucide-react';
+import { Fingerprint, Lock } from 'lucide-react';
+import { toast } from 'sonner';
+import { biometricBridge } from '../../bridge/biometricBridge';
 import {
   measurePassphraseStrength,
   type PassphraseStrength,
@@ -41,6 +44,36 @@ export function BackupEncryptionCard({
   error,
 }: BackupEncryptionCardProps) {
   const strength = measurePassphraseStrength(passphrase);
+  const [bioAvailable, setBioAvailable] = useState(false);
+  const [bioSaved, setBioSaved] = useState(false);
+  const [savingBio, setSavingBio] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    void biometricBridge.isAvailable().then((res) => {
+      if (mounted) setBioAvailable(res.available);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const canSaveBio =
+    enabled && bioAvailable && passphrase.length >= 6 && passphrase === confirmPassphrase;
+
+  const handleSaveFingerprint = async () => {
+    setSavingBio(true);
+    try {
+      await biometricBridge.savePassphrase(passphrase);
+      setBioSaved(true);
+      toast.success('Backup password saved to Fingerprint.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not save password.';
+      if (msg !== 'Cancelled') toast.error(msg);
+    } finally {
+      setSavingBio(false);
+    }
+  };
 
   return (
     <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3">
@@ -98,6 +131,24 @@ export function BackupEncryptionCard({
             className="min-h-[44px] w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--ink-primary)] outline-none"
           />
           {error ? <p className="text-xs text-[var(--status-danger)]">{error}</p> : null}
+          {bioAvailable ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                disabled={!canSaveBio || savingBio}
+                onClick={() => void handleSaveFingerprint()}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--ink-primary)] active:scale-[0.98] disabled:opacity-50"
+              >
+                <Fingerprint className="h-4 w-4 text-[var(--accent)]" strokeWidth={2} />
+                <span>
+                  {savingBio ? 'Saving…' : 'Save Password with Fingerprint'}
+                </span>
+              </button>
+              {bioSaved ? (
+                <StatusBadge tone="success" label="Saved to Fingerprint" />
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

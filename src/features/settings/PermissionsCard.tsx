@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { FolderKey, ShieldCheck } from 'lucide-react';
+import { Fingerprint, FolderKey, ShieldCheck } from 'lucide-react';
 import { aeroBridge } from '../../bridge/aeroBridge';
+import { biometricBridge } from '../../bridge/biometricBridge';
+import { useEffect } from 'react';
 import { HelpTipButton } from '../../components/ui/HelpTipButton';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAppStore } from '../../store/useAppStore';
@@ -10,6 +12,35 @@ export function PermissionsCard() {
   const tierStatus = useAppStore((s) => s.tierStatus);
   const refreshTierStatus = useAppStore((s) => s.refreshTierStatus);
   const [busy, setBusy] = useState(false);
+  const [bioStatus, setBioStatus] = useState<'loading' | 'unavailable' | 'ready' | 'saved'>('loading');
+
+  useEffect(() => {
+    let mounted = true;
+    void Promise.all([biometricBridge.isAvailable(), biometricBridge.hasSavedPassphrase()]).then(
+      ([avail, saved]) => {
+        if (!mounted) return;
+        if (!avail.available) setBioStatus('unavailable');
+        else if (saved) setBioStatus('saved');
+        else setBioStatus('ready');
+      }
+    );
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleClearBio = async () => {
+    setBusy(true);
+    try {
+      await biometricBridge.clearPassphrase();
+      setBioStatus('ready');
+      toast.success('Saved fingerprint password cleared.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to clear saved password.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const allFilesGranted = Boolean(tierStatus?.allFilesGranted);
   const coreGranted = Boolean(
@@ -82,6 +113,36 @@ export function PermissionsCard() {
             tone={tierStatus?.calendarGranted ? 'success' : 'neutral'}
             label={tierStatus?.calendarGranted ? 'Granted' : 'Optional'}
           />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
+          <span className="inline-flex items-center gap-1.5 font-medium text-[var(--ink-primary)]">
+            <Fingerprint className="h-4 w-4 text-[var(--accent)]" strokeWidth={2} />
+            <span>Fingerprint Password Unlock</span>
+          </span>
+          <div className="flex items-center gap-2">
+            <StatusBadge
+              tone={bioStatus === 'saved' ? 'success' : bioStatus === 'ready' ? 'accent' : 'neutral'}
+              label={
+                bioStatus === 'saved'
+                  ? 'Saved'
+                  : bioStatus === 'ready'
+                    ? 'Ready'
+                    : bioStatus === 'loading'
+                      ? 'Checking…'
+                      : 'Not available on this device'
+              }
+            />
+            {bioStatus === 'saved' ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleClearBio()}
+                className="min-h-[44px] cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--status-danger)] active:scale-[0.98] disabled:opacity-50"
+              >
+                Clear Saved Password
+              </button>
+            ) : null}
+          </div>
         </div>
       </div>
 

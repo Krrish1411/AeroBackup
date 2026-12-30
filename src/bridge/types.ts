@@ -34,6 +34,12 @@ export type BackupCategoryId =
 
 export type ManifestCategoryId = BackupCategoryId | 'other';
 
+export interface BiometricAvailability {
+  available: boolean;
+  enrolled: boolean;
+  reason: string;
+}
+
 export interface BackupJobRequest {
   categories: BackupCategoryId[];
   compressionLevel: 1 | 6 | 12;
@@ -41,6 +47,8 @@ export interface BackupJobRequest {
   outputFileName: string;
   customFolders?: string[];
   passphrase?: string;
+  baseArchivePath?: string;
+  basePassphrase?: string;
 }
 
 export interface EngineInfo {
@@ -111,6 +119,8 @@ export interface ArchiveManifest {
   dedupSavedBytes: number;
   jxlSavedBytes: number;
   entryCount: number;
+  baseArchiveId?: string;
+  skippedUnchangedCount?: number;
   entries: ManifestEntry[];
 }
 
