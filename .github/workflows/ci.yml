@@ -27,6 +27,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Unit tests (Vitest)
+        run: npm test
+
       - name: Check source file line caps
         run: npm run check:lines
 
@@ -80,3 +83,32 @@ jobs:
 
       - name: Check Android JNI feature compilation
         run: cargo check --features android-jni
+
+  android-compile:
+    runs-on: ubuntu-latest
+    needs: web-checks
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install dependencies & sync Capacitor web assets
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Compile Android debug APK
+        working-directory: android
+        run: ./gradlew :app:assembleDebug --no-daemon
