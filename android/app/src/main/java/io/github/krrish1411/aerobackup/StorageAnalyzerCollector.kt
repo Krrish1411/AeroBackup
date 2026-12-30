@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -17,6 +19,7 @@ import android.provider.Settings
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import java.io.File
+import java.io.FileOutputStream
 
 /**
  * Deep device storage collector combining exact `StatFs` partition math
@@ -93,8 +96,35 @@ object StorageAnalyzerCollector {
         val apkBytes: Long,
         val dataBytes: Long,
         val cacheBytes: Long,
-        val totalBytes: Long
+        val totalBytes: Long,
+        val iconPath: String
     )
+
+    private fun cacheAppIcon(context: Context, pm: PackageManager, app: ApplicationInfo): String {
+        return try {
+            val iconDir = File(context.cacheDir, "app_icons").apply { mkdirs() }
+            val target = File(iconDir, "${app.packageName}.webp")
+            if (target.exists() && target.length() > 0L) return target.absolutePath
+            val drawable = pm.getApplicationIcon(app)
+            val bitmap = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            drawable.setBounds(0, 0, 64, 64)
+            drawable.draw(canvas)
+            FileOutputStream(target).use { out ->
+                val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    Bitmap.CompressFormat.WEBP_LOSSY
+                } else {
+                    @Suppress("DEPRECATION")
+                    Bitmap.CompressFormat.WEBP
+                }
+                bitmap.compress(format, 78, out)
+            }
+            bitmap.recycle()
+            target.absolutePath
+        } catch (_: Exception) {
+            ""
+        }
+    }
 
     private fun fallbackApkBytes(app: ApplicationInfo): Long {
         var bytes = try {
@@ -202,7 +232,8 @@ object StorageAnalyzerCollector {
                     apkBytes = apkBytes,
                     dataBytes = dataBytes,
                     cacheBytes = cacheBytes,
-                    totalBytes = totalBytes
+                    totalBytes = totalBytes,
+                    iconPath = cacheAppIcon(context, pm, app)
                 )
             )
         }
@@ -218,6 +249,7 @@ object StorageAnalyzerCollector {
                 put("dataBytes", entry.dataBytes)
                 put("cacheBytes", entry.cacheBytes)
                 put("totalBytes", entry.totalBytes)
+                put("iconPath", entry.iconPath)
             })
         }
 
