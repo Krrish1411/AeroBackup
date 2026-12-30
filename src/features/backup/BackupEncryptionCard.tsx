@@ -4,6 +4,7 @@ import {
   measurePassphraseStrength,
   type PassphraseStrength,
 } from '../../bridge/cryptoBridge';
+import { HelpTipButton } from '../../components/ui/HelpTipButton';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 
 const STRENGTH_LABEL: Record<PassphraseStrength, string> = {
@@ -42,16 +43,19 @@ export function BackupEncryptionCard({
   const strength = measurePassphraseStrength(passphrase);
 
   return (
-    <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={2} />
-            <p className="text-xs font-semibold">Archive Encryption (XChaCha20-Poly1305)</p>
+    <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-tonal)] p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <Lock className="h-4 w-4 shrink-0 text-[var(--accent)]" strokeWidth={2} />
+              <p className="text-xs font-semibold">Lock Backup With Password</p>
+            </div>
+            <p className="text-xs text-[var(--ink-secondary)]">
+              Bank-grade encryption. Auto-enabled for private data.
+            </p>
           </div>
-          <p className="text-[11px] text-[var(--ink-secondary)]">
-            Encrypts chunks &amp; metadata with Argon2id. Auto-enabled for sensitive data.
-          </p>
+          <HelpTipButton topic="encryption_password" compact />
         </div>
         <Switch.Root
           checked={enabled}
@@ -70,8 +74,8 @@ export function BackupEncryptionCard({
       {enabled ? (
         <div className="space-y-2.5 pt-1">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="enc-passphrase" className="text-[11px] font-medium text-[var(--ink-secondary)]">
-              Passphrase (required to open or restore)
+            <label htmlFor="enc-passphrase" className="text-xs font-medium text-[var(--ink-secondary)]">
+              Password (required to open or restore)
             </label>
             <StatusBadge tone={STRENGTH_TONE[strength]} label={STRENGTH_LABEL[strength]} />
           </div>

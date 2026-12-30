@@ -139,7 +139,7 @@ export function BackupProgressSheet() {
 
         <div className="grid grid-cols-2 gap-2.5">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
-            <p className="text-[11px] text-[var(--ink-muted)]">Original → Stored</p>
+            <p className="text-xs text-[var(--ink-muted)]">Original → Stored</p>
             <p className="font-mono-tech tabular-nums mt-0.5 text-xs font-medium">
               {formatBytes(
                 lastArchive?.totalOriginalBytes ?? progress?.processedBytes ?? 0
@@ -151,7 +151,7 @@ export function BackupProgressSheet() {
             </p>
           </div>
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
-            <p className="text-[11px] text-[var(--ink-muted)]">Compression Delta</p>
+            <p className="text-xs text-[var(--ink-muted)]">Compression Delta</p>
             <p className="font-mono-tech tabular-nums mt-0.5 text-xs font-semibold text-[var(--status-success)]">
               {ratio}
             </p>

@@ -3,6 +3,7 @@ import { aeroBridge } from '../bridge/aeroBridge';
 import type { AccessTierStatus } from '../bridge/types';
 
 export type AppTab = 'dashboard' | 'backup' | 'restore' | 'cleaner' | 'settings';
+export type BackupEntryMode = 'standard' | 'factory_reset';
 
 export const ONBOARDING_STORAGE_KEY = 'aerobackup_onboarding_v1';
 
@@ -29,10 +30,13 @@ function saveOnboardingDone(done: boolean): void {
 
 export interface AppStoreState {
   activeTab: AppTab;
+  backupMode: BackupEntryMode;
   onboardingDone: boolean;
   tierStatus: AccessTierStatus | null;
   selectedArchivePath: string | null;
   setActiveTab: (tab: AppTab) => void;
+  setBackupMode: (mode: BackupEntryMode) => void;
+  openFactoryResetWizard: () => void;
   openArchiveInRestore: (archivePath: string) => void;
   clearSelectedArchive: () => void;
   completeOnboarding: () => void;
@@ -41,11 +45,16 @@ export interface AppStoreState {
 
 export const useAppStore = create<AppStoreState>((set) => ({
   activeTab: 'dashboard',
+  backupMode: 'standard',
   onboardingDone: loadOnboardingDone(),
   tierStatus: null,
   selectedArchivePath: null,
 
   setActiveTab: (activeTab) => set({ activeTab }),
+
+  setBackupMode: (backupMode) => set({ backupMode }),
+
+  openFactoryResetWizard: () => set({ backupMode: 'factory_reset', activeTab: 'backup' }),
 
   openArchiveInRestore: (archivePath) =>
     set({ selectedArchivePath: archivePath, activeTab: 'restore' }),

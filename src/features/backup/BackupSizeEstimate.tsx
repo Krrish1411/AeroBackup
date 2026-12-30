@@ -33,7 +33,7 @@ export function BackupSizeEstimate({ selected }: { selected: BackupCategoryId[] 
       <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs">
         <span className="text-[var(--ink-secondary)]">
           Estimated backup size{' '}
-          <span className="text-[11px] text-[var(--ink-muted)]">(based on last scan)</span>
+          <span className="text-xs text-[var(--ink-muted)]">(based on last scan)</span>
         </span>
         <span className="font-mono-tech tabular-nums font-semibold text-[var(--ink-primary)]">
           ~{formatBytes(estimatedBytes)}

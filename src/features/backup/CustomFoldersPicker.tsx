@@ -29,7 +29,7 @@ export function CustomFoldersPicker() {
         <button
           type="button"
           onClick={() => void handlePick()}
-          className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--accent)] active:scale-[0.97]"
+          className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--accent)] active:scale-[0.97]"
         >
           <FolderPlus className="h-3.5 w-3.5" strokeWidth={2} />
           <span>+ Pick Folder</span>
@@ -37,7 +37,7 @@ export function CustomFoldersPicker() {
       </div>
 
       {customFolders.length === 0 ? (
-        <p className="text-[11px] text-[var(--ink-secondary)]">
+        <p className="text-xs text-[var(--ink-secondary)]">
           No extra folders added yet. Pick any folder inside Internal Storage.
         </p>
       ) : (
@@ -48,16 +48,16 @@ export function CustomFoldersPicker() {
               <span
                 key={folderPath}
                 title={folderPath}
-                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--ink-primary)]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] pl-3 pr-1 text-xs font-medium text-[var(--ink-primary)]"
               >
                 <span className="max-w-[160px] truncate">{label}</span>
                 <button
                   type="button"
                   onClick={() => removeCustomFolder(folderPath)}
                   aria-label={`Remove ${label}`}
-                  className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--status-danger)]"
+                  className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--status-danger)]"
                 >
-                  <X className="h-3 w-3" strokeWidth={2.5} />
+                  <X className="h-3.5 w-3.5" strokeWidth={2.5} />
                 </button>
               </span>
             );

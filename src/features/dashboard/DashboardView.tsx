@@ -20,6 +20,7 @@ const GB = 1024 * 1024 * 1024;
 export default function DashboardView() {
   const tierStatus = useAppStore((s) => s.tierStatus);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
+  const openFactoryResetWizard = useAppStore((s) => s.openFactoryResetWizard);
   const openArchiveInRestore = useAppStore((s) => s.openArchiveInRestore);
 
   const [archives, setArchives] = useState<ArchiveSummary[]>([]);
@@ -132,8 +133,16 @@ export default function DashboardView() {
             </p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <HelpTipButton topic="off_phone_copy" compact />
+          <button
+            type="button"
+            onClick={openFactoryResetWizard}
+            className="min-h-[48px] cursor-pointer rounded-xl px-4 text-xs font-semibold active:scale-[0.97]"
+            style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+          >
+            Format Phone Safely
+          </button>
           <button
             type="button"
             onClick={() => setActiveTab('settings')}
