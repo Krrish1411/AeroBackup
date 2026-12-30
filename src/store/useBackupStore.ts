@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
 import { aeroBridge } from '../bridge/aeroBridge';
+import { useHistoryStore } from './useHistoryStore';
 import { useSettingsStore } from './useSettingsStore';
 import type {
   ArchiveSummary,
@@ -160,6 +161,13 @@ export const useBackupStore = create<BackupStoreState>((set, get) => ({
           done: true,
         },
       });
+      useHistoryStore
+        .getState()
+        .recordBackup(
+          summary.fileName,
+          selectedCategories,
+          `${selectedCategories.length} categories · ${summary.entryCount} entries`
+        );
       toast.success('Backup archive saved! Tap Verify Now to run a full integrity check.');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Backup failed';

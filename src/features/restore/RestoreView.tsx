@@ -12,6 +12,7 @@ import type {
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { formatBytes, formatRatio, middleTruncate } from '../../lib/formatBytes';
 import { useAppStore } from '../../store/useAppStore';
+import { useHistoryStore } from '../../store/useHistoryStore';
 import { ArchiveBrowser } from './ArchiveBrowser';
 import { executeRestoreJob } from './restoreActions';
 import { RestoreOptionsCard } from './RestoreOptionsCard';
@@ -161,6 +162,7 @@ export default function RestoreView() {
         isTier2: tierStatus?.activeTier === 2,
       });
       setReceipt(res);
+      useHistoryStore.getState().recordRestore(res.archiveName, res.summaryText);
       toast.success(res.summaryText);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Restore cancelled or failed');

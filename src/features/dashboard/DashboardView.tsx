@@ -5,6 +5,7 @@ import type { ArchiveSummary } from '../../bridge/types';
 import { KpiNumber } from '../../components/ui/KpiNumber';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useAppStore } from '../../store/useAppStore';
+import { ProtectionChecklistCard } from './ProtectionChecklistCard';
 import { RecentArchivesCard } from './RecentArchivesCard';
 
 const GB = 1024 * 1024 * 1024;
@@ -129,6 +130,8 @@ export default function DashboardView() {
           {isTier2 ? 'Diagnostics' : 'Manage Access'}
         </button>
       </section>
+
+      <ProtectionChecklistCard />
 
       <RecentArchivesCard
         archives={archives}

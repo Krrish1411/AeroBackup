@@ -28,6 +28,7 @@ import {
   useBackupStore,
 } from '../../store/useBackupStore';
 import { BackupProgressSheet } from './BackupProgressSheet';
+import { BackupSizeEstimate } from './BackupSizeEstimate';
 import { CustomFoldersPicker } from './CustomFoldersPicker';
 
 const PROFILE_TABS = [
@@ -47,61 +48,19 @@ interface CategoryDef {
 }
 
 const CATEGORIES: CategoryDef[] = [
-  {
-    id: 'sms',
-    label: 'SMS & MMS',
-    desc: 'Full SMS history (Play Protect safe)',
-    icon: MessageSquare,
-    badge: 'Shizuku Tier 2',
-    badgeTone: 'warn',
-    tier2: true,
-  },
-  { id: 'calls', label: 'Call Logs', desc: 'Call history JSON', icon: Phone },
-  { id: 'contacts', label: 'Contacts', desc: 'JSON + vCard 3.0', icon: Users },
-  { id: 'calendar', label: 'Calendar', desc: 'Local calendar events JSON', icon: Calendar },
-  {
-    id: 'photos',
-    label: 'Photos',
-    desc: 'DCIM & Pictures',
-    icon: ImageIcon,
-    badge: 'Lossless (-18%)',
-    badgeTone: 'accent',
-  },
-  {
-    id: 'videos',
-    label: 'Videos',
-    desc: 'Movies & Camera',
-    icon: Film,
-    badge: 'Original Quality',
-    badgeTone: 'neutral',
-  },
-  { id: 'recordings', label: 'Voice Recordings', desc: 'Recordings & voice notes', icon: Mic },
-  {
-    id: 'whatsapp',
-    label: 'WhatsApp Local',
-    desc: 'Media, chats DB & backups',
-    icon: MessageSquare,
-    badge: 'In-Place Restore',
-    badgeTone: 'accent',
-  },
-  { id: 'docs', label: 'Documents', desc: 'PDFs & Office files', icon: FileText },
-  { id: 'downloads', label: 'Downloads', desc: 'Download folder', icon: Download },
-  {
-    id: 'custom_folders',
-    label: 'Custom Folders',
-    desc: 'Pick any Internal Storage folder',
-    icon: FolderPlus,
-  },
-  { id: 'apks', label: 'Installed APKs', desc: 'Base & split APKs + blueprints', icon: Package },
-  {
-    id: 'app_data',
-    label: 'Android/data & OBB',
-    desc: 'App external data',
-    icon: Lock,
-    badge: 'Shizuku Tier 2',
-    badgeTone: 'warn',
-    tier2: true,
-  },
+  { id: 'sms', label: 'SMS & MMS', desc: '→ Messages (Shizuku)', icon: MessageSquare, badge: 'Shizuku Tier 2', badgeTone: 'warn', tier2: true },
+  { id: 'calls', label: 'Call Logs', desc: '→ Phone Dialer', icon: Phone },
+  { id: 'contacts', label: 'Contacts', desc: '→ Contacts app', icon: Users },
+  { id: 'calendar', label: 'Calendar', desc: '→ Calendar app', icon: Calendar },
+  { id: 'photos', label: 'Photos', desc: '→ Original folders + Gallery', icon: ImageIcon, badge: 'Lossless (-18%)', badgeTone: 'accent' },
+  { id: 'videos', label: 'Videos', desc: '→ Original folders + Gallery', icon: Film, badge: 'Original Quality', badgeTone: 'neutral' },
+  { id: 'recordings', label: 'Voice Recordings', desc: '→ Original recordings folder', icon: Mic },
+  { id: 'whatsapp', label: 'WhatsApp Local', desc: '→ WhatsApp local folder', icon: MessageSquare, badge: 'In-Place Restore', badgeTone: 'accent' },
+  { id: 'docs', label: 'Documents', desc: '→ Original Documents folder', icon: FileText },
+  { id: 'downloads', label: 'Downloads', desc: '→ Original Downloads folder', icon: Download },
+  { id: 'custom_folders', label: 'Custom Folders', desc: '→ Exact original paths', icon: FolderPlus },
+  { id: 'apks', label: 'Installed APKs', desc: '→ App Installer', icon: Package },
+  { id: 'app_data', label: 'Android/data & OBB', desc: '→ Shizuku app data', icon: Lock, badge: 'Shizuku Tier 2', badgeTone: 'warn', tier2: true },
 ];
 
 const INVALID_NAME_REGEX = /[<>:"/\\|?*]/;
@@ -268,6 +227,8 @@ export default function BackupWizardView() {
             />
           </Switch.Root>
         </div>
+
+        <BackupSizeEstimate selected={selected} />
 
         <div className="space-y-1.5">
           <label htmlFor="archive-name" className="text-xs font-semibold">
